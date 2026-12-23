@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <title>Código M Vestibular · demonstração</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <script>
+(function () {
+  function B(x, enc) {
+    var u;
+    if (typeof x === 'string') u = enc === 'base64' ? Uint8Array.from(atob(x), function (c) { return c.charCodeAt(0); }) : new TextEncoder().encode(x);
+    else u = Uint8Array.from(x || []);
+    u.toString = function (e) {
+      if (e === 'base64' || e === 'base64url') {
+        var s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+        s = btoa(s); return e === 'base64' ? s : s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      return new TextDecoder().decode(u);
+    };
+    return u;
+  }
+  var Buffer = { from: B };
+  var modulo = { exports: {} };
+  var falsos = {
+    crypto: { randomUUID: function () { return self.crypto.randomUUID ? self.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); } },
+    fs: {}, path: {}, vm: { createContext: function () {} }
+  };
+  (function (require, module) { /* Simulação mínima dos serviços do Google Apps Script para testar a lógica no Node. */
+const crypto = require('crypto');
+const fs = require('fs');
+const vm = require('vm');
+const path = require('path');
+
+function novoAmbiente(opts = {}) {
+  let seq = 0; const nid = p => (p || 'id') + (++seq);
+  const arquivos = {}; const pastas = {}; const planilhas = {};
+  function Blob(bytes, mime, nome) { this.b = Buffer.from(bytes || []); this.m = mime; this.n = nome; }
+  Blob.prototype = { getBytes() { return [...this.b]; }, getContentType() { return this.m; }, getName() { return this.n; }, setName(n) { this.n = n; return this; },
+    getDataAsString() { return this.b.toString('utf8'); }, getBlob() { return this; } };
+  function iter(l) { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }
+  function Arquivo(blob, pai) { this.id = nid('arq'); this.blob = blob; this.pai = pai; arquivos[this.id] = this; }
+  Arquivo.prototype = { getId() { return this.id; }, getName() { return this.blob.n; }, getUrl() { return 'https://drive/' + this.id; }, getBlob() { return this.blob; },
+    makeCopy(n, p) { const a = new Arquivo(new Blob(this.blob.b, this.blob.m, n || this.blob.n), p); p && p.filhos.push(a); return a; }, moveTo(p) { this.pai = p; p.filhos.push(this); return this; }, setTrashed() {}, getSize() { return this.blob.b.length; } };
+  function Pasta(nome) { this.id = nid('pasta'); this.nome = nome; this.sub = []; this.filhos = []; pastas[this.id] = this; }
+  Pasta.prototype = { getId() { return this.id; }, getName() { return this.nome; }, getUrl() { return 'https://drive/' + this.id; },
+    createFolder(n) { const p = new Pasta(n); this.sub.push(p); return p; },
+    getFoldersByName(n) { return iter(this.sub.filter(p => p.nome === n)); },
+    getFilesByName(n) { return iter(this.filhos.filter(a => a.getName() === n)); },
+    getFiles() { return iter(this.filhos); }, getFolders() { return iter(this.sub); },
+    createFile(b, c, m) { const blob = b instanceof Blob ? b : new Blob(Buffer.from(String(c || '')), m, b); const a = new Arquivo(blob, this); this.filhos.push(a); return a; },
+    createShortcut(id) { const a = new Arquivo(new Blob([], 'shortcut', 'atalho-' + id), this); this.filhos.push(a); return a; }, addFile(a) { this.filhos.push(a); return this; } };
+  const raiz = new Pasta('Meu Drive');
+  function Aba(nome) { this.nome = nome; this.d = []; }
+  Aba.prototype = {
+    getName() { return this.nome; }, getLastRow() { return this.d.length; }, getLastColumn() { return Math.max(0, ...this.d.map(r => r.length)); }, setFrozenRows() {},
+    appendRow(r) { this.d.push(r.slice()); },
+    deleteRow(i) { this.d.splice(i - 1, 1); },
+    getRange(r, c, nr = 1, nc = 1) { const s = this; return {
+      getValues() { const o = []; for (let i = 0; i < nr; i++) { const row = []; for (let j = 0; j < nc; j++) { const v = (s.d[r - 1 + i] || [])[c - 1 + j]; row.push(v === undefined ? '' : v); } o.push(row); } return o; },
+      setValues(v) { if (v.length !== nr || v.some(x => x.length !== nc)) throw new Error('Tamanho errado em setValues ' + s.nome); v.forEach((row, i) => { s.d[r - 1 + i] = s.d[r - 1 + i] || []; row.forEach((x, j) => { s.d[r - 1 + i][c - 1 + j] = x; }); }); return this; },
+      setValue(x) { return this.setValues([[x]]); }, setFontWeight() { return this; } }; } };
+  function Planilha(nome) { this.id = nid('ss'); this.nome = nome; this.abas = [new Aba('Página1')]; planilhas[this.id] = this; const a = new Arquivo(new Blob([], 'sheet', nome), raiz); arquivos[this.id] = a; a.id = this.id; }
+  Planilha.prototype = { getId() { return this.id; }, getUrl() { return 'https://sheets/' + this.id; }, getSheets() { return this.abas; },
+    getSheetByName(n) { return this.abas.find(a => a.nome === n) || null; }, insertSheet(n) { const a = new Aba(n); this.abas.push(a); return a; }, deleteSheet(a) { this.abas = this.abas.filter(x => x !== a); } };
+  const props = (o) => ({ getProperty: k => (k in o ? o[k] : null), setProperty: (k, v) => { o[k] = String(v); }, deleteProperty: k => { delete o[k]; }, getProperties: () => Object.assign({}, o), setProperties: x => Object.assign(o, x) });
+  const cache = () => { const c = {}; return { get: k => (k in c ? c[k] : null), put: (k, v) => { c[k] = v; }, remove: k => { delete c[k]; } }; };
+  const usuario = { email: opts.email || 'aluna@exemplo.com' };
+  const userProps = {}, scriptProps = Object.assign({}, opts.scriptProps || {});
+  const fetches = [];
+  const ctx = {
+    console, JSON, Math, Date, Object, Array, String, Number, Boolean, RegExp, Error, parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent,
+    Logger: { log() {} },
+    SpreadsheetApp: { create: n => { const p = new Planilha(n); return p; }, openById: id => { if (!planilhas[id]) throw new Error('planilha ' + id); return planilhas[id]; } },
+    DriveApp: { getRootFolder: () => raiz, createFolder: n => raiz.createFolder(n), getFolderById: id => { if (!pastas[id]) throw new Error('pasta ' + id); return pastas[id]; }, getFileById: id => { if (!arquivos[id]) throw new Error('arquivo ' + id); return arquivos[id]; } },
+    PropertiesService: { getUserProperties: () => props(userProps), getScriptProperties: () => props(scriptProps) },
+    CacheService: { getUserCache: (() => { const c = cache(); return () => c; })(), getScriptCache: (() => { const c = cache(); return () => c; })() },
+    Session: { getActiveUser: () => ({ getEmail: () => usuario.email }), getEffectiveUser: () => ({ getEmail: () => usuario.email }) },
+    ScriptApp: { getIdentityToken: () => 'token-de-' + usuario.email },
+    UrlFetchApp: { fetch: (url, o) => { fetches.push({ url, o }); const r = opts.fetch ? opts.fetch(url, o) : { code: 200, body: '{}' }; return { getResponseCode: () => r.code, getContentText: () => r.body }; } },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (alg, s) => [...crypto.createHash('sha256').update(typeof s === 'string' ? s : Buffer.from(s)).digest()].map(b => (b > 127 ? b - 256 : b)),
+      base64Encode: b => Buffer.from((Array.isArray(b) ? b : [...Buffer.from(String(b))]).map(x => (x + 256) % 256)).toString('base64'),
+      base64EncodeWebSafe: b => Buffer.from((Array.isArray(b) ? b : [...Buffer.from(String(b))]).map(x => (x + 256) % 256)).toString('base64url'),
+      base64Decode: s => [...Buffer.from(s, 'base64')],
+      newBlob: (b, m, n) => new Blob(typeof b === 'string' ? Buffer.from(b) : Buffer.from(b.map(x => (x + 256) % 256)), m, n),
+      formatDate: (d, tz, f) => { const s = new Date(d.getTime() - 3 * 3600e3).toISOString(); return f === 'yyyy-MM-dd' ? s.slice(0, 10) : s.slice(0, 16).replace(/[-:T]/g, ''); },
+      getUuid: () => crypto.randomUUID()
+    },
+    HtmlService: { createTemplateFromFile: () => ({ evaluate: () => ({ setTitle() { return this; }, addMetaTag() { return this; }, setXFrameOptionsMode() { return this; } }) }), createHtmlOutputFromFile: () => ({ getContent: () => '' }), createHtmlOutput: () => ({}), XFrameOptionsMode: { ALLOWALL: 1 } },
+    ContentService: { createTextOutput: s => ({ s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } }
+  };
+  vm.createContext(ctx);
+  return { ctx, raiz, planilhas, pastas, arquivos, userProps, scriptProps, fetches, usuario, Blob,
+    carregar(dir) { fs.readdirSync(dir).filter(f => f.endsWith('.gs')).sort().forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f })); return this; },
+    rodar(js) { return vm.runInContext(js, ctx); } };
+}
+module.exports = { novoAmbiente };
+
+  })(function (n) { return falsos[n]; }, modulo);
+  var amb = modulo.exports.novoAmbiente({ email: 'demonstracao@exemplo.com' });
+  var nomes = Object.keys(amb.ctx);
+  var servidor = Function.apply(null, nomes.concat("/**\n * Ponte com o backend da gestora (projeto admin/). Toda chamada é autenticada com:\n *   - o segredo compartilhado (Propriedades do script: GESTAO_SEGREDO), que o aluno não vê;\n *   - o token de identidade Google do aluno (ScriptApp.getIdentityToken), que o backend confere.\n * Gabaritos, dados administrativos e o acervo do banco de questões ficam só no backend.\n */\nvar Admin = (function () {\n  function cfg() {\n    var p = PropertiesService.getScriptProperties();\n    var c = typeof CONFIG !== 'undefined' ? CONFIG : {};\n    return { url: p.getProperty('GESTAO_URL') || c.GESTAO_URL, segredo: p.getProperty('GESTAO_SEGREDO') || c.GESTAO_SEGREDO };\n  }\n\n  function ativo() { var c = cfg(); return !!(c.url && c.segredo); }\n\n  function chamar(acao, dados, opcional) {\n    var c = cfg();\n    if (!c.url || !c.segredo) {\n      if (opcional) return null;\n      throw new Error('O backend do Código M ainda não foi configurado (GESTAO_URL e GESTAO_SEGREDO).');\n    }\n    var token = '';\n    try { token = ScriptApp.getIdentityToken(); } catch (e) { token = ''; }\n    var resp = UrlFetchApp.fetch(c.url, {\n      method: 'post', contentType: 'application/json', muteHttpExceptions: true,\n      payload: JSON.stringify({ acao: acao, segredo: c.segredo, token: token, dados: dados || {} })\n    });\n    var corpo = {};\n    try { corpo = JSON.parse(resp.getContentText()); } catch (e) { corpo = { erro: 'Resposta inválida do backend.' }; }\n    if (corpo.erro) { if (opcional) return null; throw new Error(corpo.erro); }\n    return corpo.resultado;\n  }\n\n  /** Eventos de uso (mapa de calor) vão em lote para não deixar o app lento. */\n  function evento(nome) {\n    if (!ativo() || nome === 'bootstrap') return;\n    var cache = CacheService.getUserCache();\n    var fila = JSON.parse(cache.get('eventos') || '[]');\n    fila.push([nome, new Date().toISOString()]);\n    if (fila.length >= 15) { chamar('eventos', { eventos: fila }, true); fila = []; }\n    cache.put('eventos', JSON.stringify(fila), 21600);\n  }\n\n  /** Plano do aluno, recursos ligados/desligados e frases editáveis. */\n  function config(email) {\n    var padrao = { plano: 'Método', recursos: {}, frases: {} };\n    if (!ativo()) return padrao;\n    var cache = CacheService.getUserCache();\n    var guardado = cache.get('config');\n    if (guardado) return JSON.parse(guardado);\n    var c = chamar('config', { email: email }, true) || padrao;\n    cache.put('config', JSON.stringify(c), 600);\n    return c;\n  }\n\n  function novoAluno(email, pastaId) { chamar('novoAluno', { email: email, pastaId: pastaId }, true); }\n\n  /** Ritmo do diagnóstico: dado interno, só a gestora vê. */\n  function diagnostico(email, mediaSegundos, questoes, rapido) {\n    chamar('diagnostico', { email: email, mediaSegundos: mediaSegundos, questoes: questoes, rapido: rapido }, true);\n  }\n\n  /** Cópia de cada upload para o Drive do Código M (Alunos/<aluno>/<Matéria>/<Assunto>). */\n  function copiarArquivo(blob, materia, assunto) {\n    if (!ativo()) return;\n    if (blob.getBytes().length > 20 * 1024 * 1024) return; // acima disso, só fica no Drive do aluno\n    chamar('copiarArquivo', { nome: blob.getName(), mime: blob.getContentType(), base64: Utilities.base64Encode(blob.getBytes()), materia: materia, assunto: assunto }, true);\n  }\n\n  return { ativo: ativo, chamar: chamar, evento: evento, config: config, novoAluno: novoAluno, diagnostico: diagnostico, copiarArquivo: copiarArquivo };\n})();\n\n/* ---------- Banco de questões (via backend) ---------- */\n\nfunction apiBancoQuestoes(dados) {\n  return Admin.chamar('banco.listar', {\n    assuntoId: dados.assuntoId || '', disciplina: dados.disciplina || '', assunto: dados.assunto || '',\n    conteudo: dados.conteudo || '', eixo: dados.eixo || '', dificuldade: dados.dificuldade || '', limite: Number(dados.limite) || 10\n  });\n}\n\n/** O backend corrige; o aluno só recebe o resultado depois de responder. */\nfunction apiBancoResponder(dados) {\n  var r = Admin.chamar('banco.responder', { questaoId: dados.questaoId, alternativaId: dados.alternativaId, segundos: dados.segundos, tipo: dados.tipo || 'fixacao' });\n  if (r && r.corrigida && dados.assuntoId) {\n    Store.inserir('Questoes', { id: Store.id(), em: new Date().toISOString(), assuntoId: dados.assuntoId, tipo: (dados.tipo || 'fixacao') + '-banco', feitas: 1, acertos: r.correta ? 1 : 0 });\n  }\n  return r;\n}\n\n/** Prints de tela detectados na área do banco de questões. */\nfunction apiRegistrarPrint(dados) {\n  var props = PropertiesService.getUserProperties();\n  var n = (Number(props.getProperty('prints')) || 0) + 1;\n  props.setProperty('prints', String(n));\n  Admin.chamar('print', { tela: dados.tela || '', questaoId: dados.questaoId || '', total: n }, true);\n  return { total: n, avisar: n > 2 };\n}\n\n;\n/** Página do assunto: base, perguntas, questões, dúvidas, materiais, evolução. */\n\nfunction apiMaterias() {\n  var estado = estadoAssuntos();\n  var est = estrelasDoAluno();\n  var q = estatisticasQuestoes();\n  return Conteudo.assuntos().map(function (a) {\n    var s = q[a.id] || { feitas: 0, acertos: 0 };\n    return { id: a.id, materiaId: a.materiaId, grupo: a.grupo, nome: a.nome, estrelas: a.estrelas,\n      autoavaliacao: est[a.id] || 0, baseStatus: (estado[a.id] || {}).baseStatus || '',\n      feitas: s.feitas, acerto: s.feitas ? Math.round(s.acertos / s.feitas * 100) : null,\n      tag: tagDoAssunto(a, estado[a.id], s) };\n  });\n}\n\nfunction estatisticasQuestoes() {\n  var o = {};\n  Store.linhas('Questoes').forEach(function (l) {\n    var s = o[l.assuntoId] = o[l.assuntoId] || { feitas: 0, acertos: 0, registros: [] };\n    s.feitas += Number(l.feitas) || 0;\n    s.acertos += Number(l.acertos) || 0;\n    s.registros.push(l);\n  });\n  return o;\n}\n\n/** Tags: em dia, retomada atrasada, não visto (prioridade alta) e não visto (pode esperar). */\nfunction tagDoAssunto(a, estado, stats) {\n  var hoje = hojeISO();\n  var visto = (estado && estado.baseStatus) || (stats && stats.feitas > 0);\n  if (!visto) return a.estrelas >= 4 ? { id: 'naoVistoAlta', texto: 'Não visto, prioridade alta' } : { id: 'naoVistoBaixa', texto: 'Não visto, pode esperar' };\n  if (estado && estado.proximaRetomada && String(estado.proximaRetomada).slice(0, 10) < hoje) return { id: 'atrasado', texto: 'Retomada atrasada' };\n  return { id: 'emDia', texto: 'Em dia' };\n}\n\n/** Evolução: como começou × como está agora. O que importa é a direção. */\nfunction evolucao(stats) {\n  if (!stats || !stats.feitas) return null;\n  var regs = stats.registros.slice().sort(function (a, b) { return String(a.em) < String(b.em) ? -1 : 1; });\n  function janela(lista) {\n    var f = 0, c = 0;\n    for (var i = 0; i < lista.length && f < 5; i++) { f += Number(lista[i].feitas) || 0; c += Number(lista[i].acertos) || 0; }\n    return f ? Math.round(c / f * 100) : 0;\n  }\n  var inicio = janela(regs);\n  var agora = janela(regs.slice().reverse());\n  var pontos = regs.map(function (r) { return Number(r.feitas) ? Math.round(Number(r.acertos) / Number(r.feitas) * 100) : 0; });\n  var delta = agora - inicio;\n  var tendencia, emoji, frase;\n  if (regs.length < 2) { tendencia = 'inicio'; emoji = '🌱'; frase = 'Primeiros registros. Continue marcando suas questões.'; }\n  else if (delta >= 5) { tendencia = 'subindo'; emoji = '😄'; frase = 'Que top, você está melhorando!'; }\n  else if (delta <= -5) { tendencia = 'caindo'; emoji = '🫶'; frase = 'Calma que tem jeito. Não desista: que tal dar uma estudada na base?'; }\n  else { tendencia = 'estavel'; emoji = '🙂'; frase = 'Estável. Continue tentando, a virada vem com as retomadas.'; }\n  return { inicio: inicio, agora: agora, pontos: pontos.slice(-12), tendencia: tendencia, emoji: emoji, frase: frase,\n    feitas: stats.feitas, acertoTotal: Math.round(stats.acertos / stats.feitas * 100) };\n}\n\nfunction apiAssunto(dados) {\n  var a = Conteudo.assunto(dados.id);\n  var estado = estadoAssuntos();\n  var e = estado[a.id] || {};\n  var stats = estatisticasQuestoes();\n  var s = stats[a.id];\n  var ev = evolucao(s);\n  var est = estrelasDoAluno();\n  var coach = '';\n  if (e.baseStatus === 'sem_aula' && ev && ev.feitas >= 5 && ev.acertoTotal < 60) {\n    coach = 'Você fechou ' + a.nome + ' sem ver a base, mas está errando bastante. Que tal ver a base rapidinho para não perder essas questões?';\n  } else if (!e.baseStatus && (est[a.id] || 5) <= 2 && ev && ev.feitas >= 10 && ev.acertoTotal >= 80) {\n    coach = 'No Setup você foi mal aqui, mas agora está acertando quase tudo. Acho que não precisa de aula: no máximo 10 minutinhos em 2x.';\n  }\n  return {\n    assunto: a,\n    estado: { baseStatus: e.baseStatus || '', baseEm: e.baseEm || '', proximaRetomada: e.proximaRetomada || '', revisoes: Number(e.revisoes) || 0 },\n    tag: tagDoAssunto(a, e, s),\n    evolucao: ev,\n    coach: coach,\n    baseMinutos: (function () { try { var b = JSON.parse(Store.perfil().baseMinutos || '{}'); return b[a.id] !== undefined ? b[a.id] : 20; } catch (x) { return 20; } })(),\n    perguntasRespondidas: perguntasRespondidas(a.id),\n    prerequisitos: a.prerequisitos.map(function (id) {\n      var p = Conteudo.assunto(id); var pe = estado[id] || {}; var ps = stats[id];\n      var st = pe.baseStatus ? 'Visto' : (est[id] && est[id] <= 2 ? 'Fraco no Setup' : (ps && ps.feitas ? 'Só por questões' : 'Não visto'));\n      return { id: id, nome: p.nome, status: st };\n    }),\n    materiais: Store.linhas('Materiais').filter(function (m) {\n      return m.assuntoId === a.id || String(m.outrosAssuntos).split(',').indexOf(a.id) >= 0;\n    }).map(function (m) { return { id: m.id, tipo: m.tipo, nome: m.nome, url: m.url }; }),\n    duvidas: Store.linhas('Duvidas').filter(function (d) { return d.assuntoId === a.id; }).reverse()\n      .map(function (d) { return { id: d.id, tipo: d.tipo, duvida: d.duvida, tentativa: d.tentativa, resposta: d.resposta, status: d.status, printUrl: d.printUrl }; }),\n    hoje: apiHoje({}).itens\n  };\n}\n\nfunction perguntasRespondidas(assuntoId) {\n  var o = {};\n  Store.linhas('Flashcards').filter(function (f) { return f.assuntoId === assuntoId && String(f.origem).indexOf('Pergunta da aula') === 0; })\n    .forEach(function (f) { o[f.frente] = Number(f.acertos) > 0 ? 'soube' : 'naoSoube'; });\n  return o;\n}\n\nfunction salvarEstado(assuntoId, mudancas) {\n  var atual = estadoAssuntos()[assuntoId] || { assuntoId: assuntoId, retomadas: 0, revisoes: 0 };\n  Object.keys(mudancas).forEach(function (k) { atual[k] = mudancas[k]; });\n  atual.assuntoId = assuntoId;\n  Store.salvarPor('Assuntos', 'assuntoId', atual);\n  return atual;\n}\n\n/** 'assistida' = fechou vendo aula; 'sem_aula' = já tinha base. A informação fica guardada. */\nfunction apiStatusBase(dados) {\n  if (['assistida', 'sem_aula', ''].indexOf(dados.status) < 0) throw new Error('Status inválido.');\n  var hoje = hojeISO();\n  var e = estadoAssuntos()[dados.assuntoId] || {};\n  salvarEstado(dados.assuntoId, {\n    baseStatus: dados.status, baseEm: dados.status ? new Date().toISOString() : '',\n    proximaRetomada: dados.status ? (e.proximaRetomada || somarDias(hoje, INTERVALOS_RETOMADA[0])) : ''\n  });\n  if (dados.status) concluirItemDoDia(dados.assuntoId, 'base');\n  return apiAssunto({ id: dados.assuntoId });\n}\n\nfunction apiRegistrarQuestoes(dados) {\n  var feitas = Math.max(0, Number(dados.feitas) || 0);\n  var acertos = Math.max(0, Math.min(feitas, Number(dados.acertos) || 0));\n  if (!feitas) throw new Error('Coloque quantas questões você fez.');\n  var tipo = dados.tipo || 'livre';\n  Store.inserir('Questoes', { id: Store.id(), em: new Date().toISOString(), assuntoId: dados.assuntoId || '', tipo: tipo, feitas: feitas, acertos: acertos });\n  if (dados.assuntoId) {\n    var hoje = hojeISO();\n    var e = estadoAssuntos()[dados.assuntoId] || {};\n    if (tipo === 'fixacao') {\n      salvarEstado(dados.assuntoId, { fixacaoEm: new Date().toISOString(), proximaRetomada: e.proximaRetomada || somarDias(hoje, INTERVALOS_RETOMADA[0]) });\n      concluirItemDoDia(dados.assuntoId, 'fixacao');\n    } else if (tipo === 'retomada') {\n      var n = (Number(e.retomadas) || 0) + 1;\n      var errouMuito = acertos / feitas < 0.6;\n      var intervalo = errouMuito ? INTERVALOS_RETOMADA[0] : INTERVALOS_RETOMADA[Math.min(n, INTERVALOS_RETOMADA.length - 1)];\n      salvarEstado(dados.assuntoId, { retomadas: errouMuito ? Math.max(0, n - 1) : n, ultimaRetomada: new Date().toISOString(), proximaRetomada: somarDias(hoje, intervalo) });\n      concluirItemDoDia(dados.assuntoId, 'retomada');\n    } else if (tipo === 'revisao') {\n      salvarEstado(dados.assuntoId, { revisoes: (Number(e.revisoes) || 0) + 1 });\n    }\n  }\n  return dados.assuntoId ? apiAssunto({ id: dados.assuntoId }) : { ok: true };\n}\n\n/** Pergunta \"o que você precisa saber\": conta como questão e vira flashcard. */\nfunction apiResponderPergunta(dados) {\n  var a = Conteudo.assunto(dados.assuntoId);\n  var p = a.perguntas[Number(dados.i)];\n  if (!p) throw new Error('Pergunta não encontrada.');\n  var soube = !!dados.soube;\n  Store.inserir('Questoes', { id: Store.id(), em: new Date().toISOString(), assuntoId: a.id, tipo: 'perguntas', feitas: 1, acertos: soube ? 1 : 0 });\n  var existente = Store.linhas('Flashcards').filter(function (f) { return f.assuntoId === a.id && f.frente === p.pergunta; })[0];\n  var hoje = hojeISO();\n  Store.salvarPor('Flashcards', 'id', {\n    id: existente ? existente.id : Store.id(), em: new Date().toISOString(), assuntoId: a.id, frente: p.pergunta, verso: p.resposta,\n    origem: 'Pergunta da aula (' + p.nivel + ')', intervaloDias: soube ? 1 : 0, facilidade: 2.5,\n    proxima: soube ? somarDias(hoje, 1) : hoje, repeticoes: 1, acertos: soube ? 1 : 0, erros: soube ? 0 : 1\n  });\n  return apiAssunto({ id: a.id });\n}\n\n/** Sem resposta checada, a dúvida fica \"em aberto\" automaticamente. */\nfunction apiSalvarDuvida(dados) {\n  if (!String(dados.duvida || '').trim() && !dados.printUrl) throw new Error('Escreva a dúvida ou cole um print.');\n  var temResposta = !!String(dados.resposta || '').trim();\n  var status = !temResposta ? 'aberta' : (['sanada', 'aprofundar'].indexOf(dados.status) >= 0 ? dados.status : 'guardada');\n  Store.inserir('Duvidas', {\n    id: Store.id(), em: new Date().toISOString(), assuntoId: dados.assuntoId, tipo: dados.tipo || 'curiosidade',\n    duvida: dados.duvida || '', tentativa: dados.tentativa || '', resposta: dados.resposta || '', status: status, printUrl: dados.printUrl || ''\n  });\n  return apiAssunto({ id: dados.assuntoId });\n}\n\nfunction apiSalvarErro(dados) {\n  if (!String(dados.enunciado || '').trim() && !dados.printUrl) throw new Error('Cole o print ou digite a questão.');\n  var o = {\n    id: Store.id(), em: new Date().toISOString(), assuntoId: dados.assuntoId || '', area: dados.area || (dados.assuntoId ? Conteudo.materia(Conteudo.assunto(dados.assuntoId).materiaId).area : ''),\n    origem: dados.origem || 'Questões', enunciado: dados.enunciado || '', alternativas: dados.alternativas || '', marcada: dados.marcada || '',\n    gabarito: dados.gabarito || '', comentario: dados.comentario || '', printUrl: dados.printUrl || '', causa: dados.causa || '',\n    correcao: '', resolvida: 0, tentativas: 0, dificuldade: dados.dificuldade || ''\n  };\n  Store.inserir('Erros', o);\n  return { ok: true, id: o.id };\n}\n\nfunction apiErros() {\n  var nomes = {};\n  Conteudo.assuntos().forEach(function (a) { nomes[a.id] = a; });\n  return Store.linhas('Erros').reverse().map(function (e) {\n    var a = nomes[e.assuntoId];\n    return { id: e.id, em: e.em, assuntoId: e.assuntoId, assunto: a ? a.nome : '', materiaId: a ? a.materiaId : '', area: e.area,\n      origem: e.origem, enunciado: e.enunciado, alternativas: e.alternativas, marcada: e.marcada, gabarito: e.gabarito,\n      comentario: e.comentario, printUrl: e.printUrl, causa: e.causa, correcao: e.correcao,\n      resolvida: String(e.resolvida) === '1', tentativas: Number(e.tentativas) || 0, dificuldade: e.dificuldade };\n  });\n}\n\nfunction apiCorrigirErro(dados) {\n  var e = Store.linhas('Erros').filter(function (x) { return x.id === dados.id; })[0];\n  if (!e) throw new Error('Erro não encontrado.');\n  ['causa', 'correcao'].forEach(function (k) { if (dados[k] !== undefined) e[k] = dados[k]; });\n  if (dados.tentou) e.tentativas = (Number(e.tentativas) || 0) + 1;\n  if (dados.resolvida !== undefined) e.resolvida = dados.resolvida ? 1 : 0;\n  Store.salvarPor('Erros', 'id', e);\n  if (dados.revisaoBase && e.assuntoId) {\n    apiAdicionarItem({ data: dados.revisaoData || '', assuntoId: e.assuntoId, tipo: 'base', detalhe: 'Revisão de base pedida no caderno de erros', minutos: 20 });\n  }\n  return apiErros();\n}\n\nvar ORIGENS = [['youtube', 'YouTube'], ['youtu.be', 'YouTube'], ['drive.google', 'Drive'], ['docs.google', 'Drive'],\n  ['estudedavida', 'Estude da Vida'], ['osmestres', 'Os Mestres'], ['bioatp', 'BioATP'], ['goodnotes', 'Goodnotes']];\nvar TIPOS_MATERIAL = { aula: 'Aula', questoes: 'Questões', resumo: 'Resumo', goodnotes: 'Meu caderno', outro: 'Material' };\n\nfunction nomeAutomatico(tipo, assuntoNome, url, arquivoNome) {\n  var origem = '';\n  if (url) {\n    var u = String(url).toLowerCase();\n    ORIGENS.forEach(function (o) { if (!origem && u.indexOf(o[0]) >= 0) origem = o[1]; });\n    if (!origem) { var m = u.match(/^https?:\\/\\/(?:www\\.)?([^\\/.]+)/); origem = m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : 'link'; }\n  } else if (arquivoNome) {\n    var ext = String(arquivoNome).split('.').pop().toUpperCase();\n    origem = ext.length <= 4 ? ext : 'arquivo';\n  }\n  return (TIPOS_MATERIAL[tipo] || 'Material') + ' ' + assuntoNome.charAt(0).toLowerCase() + assuntoNome.slice(1) + (origem ? ' (' + origem + ')' : '');\n}\n\n/** Upload vai para codigoM vestibular/Materiais/<Matéria>/<Assunto> no Drive do aluno, com cópia para a gestão. */\nfunction apiSalvarMaterial(dados) {\n  var a = Conteudo.assunto(dados.assuntoId);\n  var url = dados.url || '';\n  var arquivoId = '';\n  if (dados.arquivo && dados.arquivo.base64) {\n    var blob = Utilities.newBlob(Utilities.base64Decode(dados.arquivo.base64), dados.arquivo.mime || 'application/octet-stream',\n      hojeISO() + ' ' + nomeAutomatico(dados.tipo, a.nome, '', dados.arquivo.nome) + '.' + String(dados.arquivo.nome).split('.').pop());\n    var f = Store.pastaMateriais(a.materia.nome, a.nome).createFile(blob);\n    arquivoId = f.getId(); url = f.getUrl();\n    try { Admin.copiarArquivo(blob, a.materia.nome, a.nome); } catch (e) { }\n  }\n  if (!url) throw new Error('Cole um link ou escolha um arquivo.');\n  var nome = String(dados.nome || '').trim() || nomeAutomatico(dados.tipo, a.nome, dados.url, dados.arquivo && dados.arquivo.nome);\n  var outros = (dados.outrosAssuntos || []).filter(function (id) { return id && id !== a.id; }).join(',');\n  if (dados.tipo === 'goodnotes') Store.apagarOnde('Materiais', function (m) { return m.assuntoId === a.id && m.tipo === 'goodnotes'; });\n  Store.inserir('Materiais', { id: Store.id(), em: new Date().toISOString(), assuntoId: a.id, tipo: dados.tipo || 'outro', nome: nome, url: url, arquivoId: arquivoId, outrosAssuntos: outros });\n  return apiAssunto({ id: a.id });\n}\n\n/** Prints de dúvidas e erros. Devolve o link do arquivo no Drive. */\nfunction apiEnviarImagem(dados) {\n  var a = dados.assuntoId ? Conteudo.assunto(dados.assuntoId) : null;\n  var blob = Utilities.newBlob(Utilities.base64Decode(dados.base64), dados.mime || 'image/png',\n    hojeISO() + ' ' + (dados.prefixo || 'Print') + ' ' + Store.id() + '.' + ((dados.mime || 'image/png').split('/')[1] || 'png'));\n  var pasta = a ? Store.pastaMateriais(a.materia.nome, a.nome) : Store.pastaMateriais('Sem assunto', '');\n  var f = pasta.createFile(blob);\n  try { Admin.copiarArquivo(blob, a ? a.materia.nome : 'Sem assunto', a ? a.nome : ''); } catch (e) { }\n  return { url: f.getUrl(), id: f.getId() };\n}\n\n;\n/**\n * Código M Vestibular — app do aluno.\n * Web app publicado como \"executar como: usuário que acessa\", então cada aluno\n * entra com a própria conta Google e os dados ficam no Drive dele.\n */\n\nfunction doGet() {\n  var t = HtmlService.createTemplateFromFile('index');\n  return t.evaluate()\n    .setTitle('Código M Vestibular')\n    .addMetaTag('viewport', 'width=device-width, initial-scale=1')\n    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);\n}\n\nfunction include(name) {\n  return HtmlService.createHtmlOutputFromFile(name).getContent();\n}\n\n/** Ponto único de entrada do front-end: google.script.run.api(acao, dados). */\nfunction api(action, payload) {\n  var handlers = {\n    bootstrap: apiBootstrap,\n    aceitarTermos: apiAceitarTermos,\n    salvarPerfil: apiSalvarPerfil,\n    salvarEstrelas: apiSalvarEstrelas,\n    diagnosticoQuestoes: apiDiagnosticoQuestoes,\n    responderDiagnostico: apiResponderDiagnostico,\n    finalizarDiagnostico: apiFinalizarDiagnostico,\n    concluirSetup: apiConcluirSetup,\n    hoje: apiHoje,\n    marcarItem: apiMarcarItem,\n    adicionarItem: apiAdicionarItem,\n    semana: apiSemana,\n    salvarCronograma: apiSalvarCronograma,\n    materias: apiMaterias,\n    assunto: apiAssunto,\n    statusBase: apiStatusBase,\n    registrarQuestoes: apiRegistrarQuestoes,\n    responderPergunta: apiResponderPergunta,\n    salvarDuvida: apiSalvarDuvida,\n    salvarErro: apiSalvarErro,\n    erros: apiErros,\n    corrigirErro: apiCorrigirErro,\n    salvarMaterial: apiSalvarMaterial,\n    enviarImagem: apiEnviarImagem,\n    flashcards: apiFlashcards,\n    avaliarFlashcard: apiAvaliarFlashcard,\n    criarFlashcard: apiCriarFlashcard,\n    trajetoria: apiTrajetoria,\n    bancoQuestoes: apiBancoQuestoes,\n    bancoResponder: apiBancoResponder,\n    registrarPrint: apiRegistrarPrint\n  };\n  var fn = handlers[action];\n  if (!fn) throw new Error('Ação desconhecida: ' + action);\n  var result = fn(payload || {});\n  try { Admin.evento(action); } catch (e) { /* a gestão nunca derruba o aluno */ }\n  return JSON.parse(JSON.stringify(result === undefined ? null : result));\n}\n\nfunction apiBootstrap() {\n  var email = Session.getActiveUser().getEmail();\n  var props = PropertiesService.getUserProperties();\n  var aceitou = props.getProperty('termosAceitos') === '1';\n  if (!aceitou) return { tela: 'boasvindas', email: email };\n  Store.garantirEspaco();\n  var perfil = Store.perfil();\n  var config = Admin.config(email);\n  var tela = perfil.setupConcluido === '1' ? 'inicio' : 'setup';\n  return { tela: tela, email: email, perfil: perfil, config: config, conteudo: Conteudo.resumo() };\n}\n\nfunction apiAceitarTermos() {\n  PropertiesService.getUserProperties().setProperty('termosAceitos', '1');\n  var espaco = Store.garantirEspaco();\n  Admin.novoAluno(Session.getActiveUser().getEmail(), espaco.pastaId);\n  return apiBootstrap();\n}\n\n;\n/**\n * Conteúdo do Código M. Tudo aqui é editável pela gestora.\n * ATENÇÃO: lista de assuntos, estrelas (incidência no ENEM), perguntas e exemplos são\n * DADOS DE EXEMPLO até a Catarina enviar a planilha oficial com assuntos e incidência.\n */\nvar Conteudo = (function () {\n  var AREAS = [\n    { id: 'mat', nome: 'Matemática' },\n    { id: 'nat', nome: 'Ciências da Natureza' },\n    { id: 'hum', nome: 'Ciências Humanas' },\n    { id: 'lin', nome: 'Linguagens' }\n  ];\n\n  var MATERIAS = [\n    { id: 'mat', area: 'mat', nome: 'Matemática', cor: '#FF5A5F', horasEmenta: 130 },\n    { id: 'bio', area: 'nat', nome: 'Biologia', cor: '#3DD68C', horasEmenta: 110 },\n    { id: 'fis', area: 'nat', nome: 'Física', cor: '#4D8DFF', horasEmenta: 105 },\n    { id: 'qui', area: 'nat', nome: 'Química', cor: '#FFD43B', horasEmenta: 95 },\n    { id: 'his', area: 'hum', nome: 'História', cor: '#A77BFF', horasEmenta: 60 },\n    { id: 'geo', area: 'hum', nome: 'Geografia', cor: '#FF9A3D', horasEmenta: 50 },\n    { id: 'soc', area: 'hum', nome: 'Sociologia e Filosofia', cor: '#2FD4C8', horasEmenta: 35 },\n    { id: 'lin', area: 'lin', nome: 'Linguagens', cor: '#FF7AC6', horasEmenta: 70 },\n    { id: 'red', area: 'lin', nome: 'Redação', cor: '#C9CCDA', horasEmenta: 60 }\n  ];\n\n  // [id, materia, grupo, nome, estrelas, prerequisitos]\n  var LISTA = [\n    ['mat-operacoes', 'mat', 'Aritmética', 'Operações básicas', 5, []],\n    ['mat-fracoes', 'mat', 'Aritmética', 'Frações', 4, ['mat-operacoes']],\n    ['mat-razao', 'mat', 'Aritmética', 'Razão e proporção', 5, ['mat-fracoes']],\n    ['mat-porcentagem', 'mat', 'Aritmética', 'Porcentagem', 5, ['mat-razao']],\n    ['mat-equacao1', 'mat', 'Álgebra', 'Equação do 1º grau', 4, ['mat-operacoes']],\n    ['mat-cartesiano', 'mat', 'Álgebra', 'Plano cartesiano', 3, []],\n    ['mat-afim', 'mat', 'Funções', 'Função afim', 5, ['mat-razao', 'mat-cartesiano', 'mat-equacao1', 'mat-porcentagem']],\n    ['mat-quadratica', 'mat', 'Funções', 'Função quadrática', 4, ['mat-afim']],\n    ['mat-exponencial', 'mat', 'Funções', 'Função exponencial', 3, ['mat-porcentagem']],\n    ['mat-log', 'mat', 'Funções', 'Logaritmo', 2, ['mat-exponencial']],\n    ['mat-estatistica', 'mat', 'Estatística e probabilidade', 'Estatística', 5, ['mat-porcentagem']],\n    ['mat-probabilidade', 'mat', 'Estatística e probabilidade', 'Probabilidade', 4, ['mat-fracoes']],\n    ['mat-geoplana', 'mat', 'Geometria', 'Geometria plana', 5, []],\n    ['mat-geoespacial', 'mat', 'Geometria', 'Geometria espacial', 4, ['mat-geoplana']],\n    ['bio-ecologia', 'bio', 'Ecologia', 'Ecologia', 5, []],\n    ['bio-citologia', 'bio', 'Citologia', 'Citologia', 4, []],\n    ['bio-metabolismo', 'bio', 'Citologia', 'Metabolismo energético', 4, ['bio-citologia']],\n    ['bio-mendel', 'bio', 'Genética', '1ª Lei de Mendel', 5, []],\n    ['bio-heredograma', 'bio', 'Genética', 'Heredogramas', 5, ['bio-mendel']],\n    ['fis-cinematica', 'fis', 'Mecânica', 'Cinemática', 4, ['mat-afim']],\n    ['fis-dinamica', 'fis', 'Mecânica', 'Leis de Newton', 4, ['fis-cinematica']],\n    ['fis-eletrodinamica', 'fis', 'Eletricidade', 'Eletrodinâmica', 5, []],\n    ['qui-estequiometria', 'qui', 'Físico-química', 'Estequiometria', 5, ['mat-razao']],\n    ['qui-solucoes', 'qui', 'Físico-química', 'Soluções', 4, ['mat-porcentagem']],\n    ['qui-organica', 'qui', 'Orgânica', 'Funções orgânicas', 4, []],\n    ['his-vargas', 'his', 'Brasil República', 'Era Vargas', 4, []],\n    ['his-colonia', 'his', 'Brasil Colônia', 'Economia colonial', 3, []],\n    ['geo-clima', 'geo', 'Geografia física', 'Climatologia', 3, []],\n    ['geo-urbanizacao', 'geo', 'Geografia humana', 'Urbanização', 4, []],\n    ['soc-cidadania', 'soc', 'Sociologia', 'Cidadania e movimentos sociais', 3, []],\n    ['lin-interpretacao', 'lin', 'Leitura', 'Interpretação de texto', 5, []],\n    ['lin-generos', 'lin', 'Leitura', 'Gêneros textuais', 4, []],\n    ['red-c1', 'red', 'Competências', 'Competência 1: norma culta', 5, []],\n    ['red-c5', 'red', 'Competências', 'Competência 5: proposta de intervenção', 5, []]\n  ];\n\n  // Matriz de Referência do ENEM (Matemática). Nível sai do verbo da habilidade.\n  var HABILIDADES = {\n    'mat-afim': [\n      ['H15', 'Identificar a relação de dependência entre grandezas.', 'Base'],\n      ['H19', 'Identificar representações algébricas que expressem a relação entre grandezas.', 'Base'],\n      ['H20', 'Interpretar gráfico cartesiano que represente relações entre grandezas.', 'Base'],\n      ['H21', 'Resolver situação-problema cuja modelagem envolva conhecimentos algébricos.', 'Aplicar'],\n      ['H23', 'Avaliar propostas de intervenção na realidade utilizando conhecimentos algébricos.', 'Pensar']\n    ]\n  };\n\n  var EXEMPLOS = {\n    'mat-afim': 'Uma corrida de aplicativo custa R$ 5 de bandeirada e R$ 2 por quilômetro: f(x) = 2x + 5. O 5 é o valor fixo (onde a reta corta o eixo y) e o 2 é quanto sobe a cada km.',\n    'mat-quadratica': 'Uma bola chutada para cima: a altura h(t) = −5t² + 20t sobe, para no topo (vértice) e desce. O vértice diz a altura máxima.'\n  };\n\n  var PERGUNTAS = {\n    'mat-afim': [\n      ['Base', 'O que o coeficiente a diz sobre o gráfico?', 'Se a > 0 a reta sobe; se a < 0, desce. Quanto maior |a|, mais inclinada.'],\n      ['Base', 'Onde a reta de f(x) = ax + b corta o eixo y?', 'No ponto (0, b).'],\n      ['Pensar', 'Plano A: R$ 30 fixos + R$ 0,50/min. Plano B: R$ 1/min. A partir de quantos minutos o A compensa?', '30 + 0,5x < x, então x > 60 minutos.'],\n      ['Pensar', 'Uma reta passa por (1, 5) e (3, 11). Qual é a função?', 'a = (11 − 5)/(3 − 1) = 3; b = 2. f(x) = 3x + 2.']\n    ]\n  };\n\n  // Simulado diagnóstico. alvo = segundos esperados (direta ~30 s; ENEM até 180 s).\n  var DIAGNOSTICO = [\n    { id: 'd1', assuntoId: 'mat-operacoes', nivel: 'Agilidade', tipo: 'direta', alvo: 30, texto: 'Quanto é 3/4 de 120?', alternativas: ['80', '90', '100', '160'], correta: 1 },\n    { id: 'd2', assuntoId: 'mat-porcentagem', nivel: 'Base', tipo: 'direta', alvo: 30, texto: 'Um produto de R$ 80 teve desconto de 15%. Quanto custa agora?', alternativas: ['R$ 65', 'R$ 68', 'R$ 70', 'R$ 72'], correta: 1 },\n    { id: 'd3', assuntoId: 'mat-afim', nivel: 'Base', tipo: 'direta', alvo: 30, texto: 'Uma gráfica cobra R$ 12 fixos e R$ 3 por camiseta. Qual expressão dá o custo y de x camisetas?', alternativas: ['y = 3x', 'y = 3x + 12', 'y = 12x + 3', 'y = 15x'], correta: 1 },\n    { id: 'd4', assuntoId: 'mat-afim', nivel: 'Pensar', tipo: 'enem', alvo: 180, texto: 'Uma empresa A cobra R$ 50 fixos e R$ 2 por km; a empresa B cobra R$ 4 por km, sem taxa fixa. Para uma viagem de 30 km, qual é a mais barata e por quanto?', alternativas: ['A, por R$ 10', 'B, por R$ 10', 'A, por R$ 20', 'As duas custam igual'], correta: 0 },\n    { id: 'd5', assuntoId: 'mat-razao', nivel: 'Base', tipo: 'vf', alvo: 30, texto: 'Verdadeiro ou falso: se 3 pedreiros levam 12 dias, 6 pedreiros levam 24 dias.', alternativas: ['Verdadeiro', 'Falso'], correta: 1 },\n    { id: 'd6', assuntoId: 'bio-mendel', nivel: 'Base', tipo: 'direta', alvo: 30, texto: 'No cruzamento Aa x Aa, qual a proporção esperada de descendentes aa?', alternativas: ['0', '1/4', '1/2', '3/4'], correta: 1 },\n    { id: 'd7', assuntoId: 'bio-heredograma', nivel: 'Pensar', tipo: 'enem', alvo: 180, texto: 'Um casal sem a doença tem um filho afetado. Qual a probabilidade de o próximo filho ser afetado?', alternativas: ['0', '1/4', '1/2', '3/4'], correta: 1 },\n    { id: 'd8', assuntoId: 'qui-estequiometria', nivel: 'Base', tipo: 'direta', alvo: 60, texto: 'Em 2 H₂ + O₂ → 2 H₂O, quantos mols de água saem de 4 mols de H₂?', alternativas: ['2', '4', '6', '8'], correta: 1 },\n    { id: 'd9', assuntoId: 'lin-interpretacao', nivel: 'Pensar', tipo: 'enem', alvo: 180, texto: '\"Que bela hora para a internet cair\", disse ele, na véspera da prova. O efeito de sentido vem principalmente de:', alternativas: ['Ironia', 'Metáfora', 'Hipérbole', 'Pleonasmo'], correta: 0 },\n    { id: 'd10', assuntoId: 'his-vargas', nivel: 'Base', tipo: 'vf', alvo: 30, texto: 'Verdadeiro ou falso: a CLT foi criada durante o governo Vargas.', alternativas: ['Verdadeiro', 'Falso'], correta: 0 }\n  ];\n\n  var CURSINHOS = ['Os Mestres', 'BioATP', 'Estude da Vida'];\n\n  function assuntos() {\n    return LISTA.map(function (l) {\n      return { id: l[0], materiaId: l[1], grupo: l[2], nome: l[3], estrelas: l[4], prerequisitos: l[5] };\n    });\n  }\n\n  function assunto(id) {\n    var a = assuntos().filter(function (x) { return x.id === id; })[0];\n    if (!a) throw new Error('Assunto não encontrado: ' + id);\n    a.materia = materia(a.materiaId);\n    a.habilidades = (HABILIDADES[id] || []).map(function (h) { return { codigo: h[0], texto: h[1], nivel: h[2] }; });\n    a.exemplo = EXEMPLOS[id] || '';\n    a.perguntas = (PERGUNTAS[id] || []).map(function (p, i) { return { i: i, nivel: p[0], pergunta: p[1], resposta: p[2] }; });\n    return a;\n  }\n\n  function materia(id) { return MATERIAS.filter(function (m) { return m.id === id; })[0]; }\n\n  function resumo() {\n    return { areas: AREAS, materias: MATERIAS, assuntos: assuntos(), cursinhos: CURSINHOS, exemplo: true };\n  }\n\n  function diagnostico() {\n    return DIAGNOSTICO.map(function (q) {\n      return { id: q.id, assuntoId: q.assuntoId, nivel: q.nivel, tipo: q.tipo, alvo: q.alvo, texto: q.texto, alternativas: q.alternativas };\n    });\n  }\n\n  function questaoDiagnostico(id) { return DIAGNOSTICO.filter(function (q) { return q.id === id; })[0]; }\n\n  return {\n    AREAS: AREAS, MATERIAS: MATERIAS,\n    assuntos: assuntos, assunto: assunto, materia: materia, resumo: resumo,\n    diagnostico: diagnostico, questaoDiagnostico: questaoDiagnostico\n  };\n})();\n\n;\n/** Flashcards com repetição espaçada (estilo Anki, simplificado) e trajetória. */\n\nfunction apiFlashcards(dados) {\n  var hoje = hojeISO();\n  var minutos = Number(dados.minutos) || 0;\n  var estado = estadoAssuntos();\n  var assuntos = {};\n  Conteudo.assuntos().forEach(function (a) { assuntos[a.id] = a; });\n  var todos = Store.linhas('Flashcards');\n  var vencidos = todos.filter(function (f) { return !f.proxima || String(f.proxima).slice(0, 10) <= hoje; });\n  // Prioridade: o que você errou > o que você já estudou (consolidar) > o que mais cai no ENEM.\n  vencidos.forEach(function (f) {\n    var a = assuntos[f.assuntoId] || { estrelas: 3 };\n    f._p = (Number(f.erros) > Number(f.acertos) ? 100 : 0) + ((estado[f.assuntoId] || {}).baseStatus ? 50 : 0) + a.estrelas * 5;\n  });\n  vencidos.sort(function (a, b) { return b._p - a._p; });\n  var limite = minutos ? minutos * 4 : vencidos.length;\n  var perfil = Store.perfil();\n  return {\n    cartoes: vencidos.slice(0, limite).map(function (f) {\n      var a = assuntos[f.assuntoId];\n      return { id: f.id, frente: f.frente, verso: f.verso, origem: f.origem, assunto: a ? a.nome : '', materiaId: a ? a.materiaId : '', estrelas: a ? a.estrelas : 0 };\n    }),\n    stats: {\n      hoje: Number(perfil['fc_' + hoje]) || 0, meta: Number(perfil.metaFlashcards) || 60,\n      total: todos.reduce(function (s, f) { return s + (Number(f.repeticoes) || 0); }, 0),\n      vencidos: vencidos.length, cartoes: todos.length,\n      ultimos14: ultimos14(perfil)\n    }\n  };\n}\n\nfunction ultimos14(perfil) {\n  var out = [];\n  for (var i = 13; i >= 0; i--) { var d = somarDias(hojeISO(), -i); out.push({ data: d, n: Number(perfil['fc_' + d]) || 0 }); }\n  return out;\n}\n\n/** nota: 0 de novo, 1 difícil, 2 bom, 3 fácil. */\nfunction apiAvaliarFlashcard(dados) {\n  var f = Store.linhas('Flashcards').filter(function (x) { return x.id === dados.id; })[0];\n  if (!f) throw new Error('Cartão não encontrado.');\n  var nota = Math.max(0, Math.min(3, Number(dados.nota)));\n  var fac = Number(f.facilidade) || 2.5;\n  var int = Number(f.intervaloDias) || 0;\n  if (nota === 0) { int = 0; fac = Math.max(1.3, fac - 0.2); f.erros = (Number(f.erros) || 0) + 1; }\n  else {\n    if (nota === 1) { int = Math.max(1, Math.round(int * 1.2)); fac = Math.max(1.3, fac - 0.15); }\n    if (nota === 2) { int = int ? Math.round(int * fac) : 1; }\n    if (nota === 3) { int = int ? Math.round(int * fac * 1.3) : 4; fac += 0.15; }\n    f.acertos = (Number(f.acertos) || 0) + 1;\n  }\n  f.facilidade = Math.round(fac * 100) / 100;\n  f.intervaloDias = int;\n  f.proxima = somarDias(hojeISO(), int);\n  f.repeticoes = (Number(f.repeticoes) || 0) + 1;\n  Store.salvarPor('Flashcards', 'id', f);\n  var chave = 'fc_' + hojeISO();\n  var obj = {}; obj[chave] = (Number(Store.perfil()[chave]) || 0) + 1;\n  Store.salvarPerfil(obj);\n  return { ok: true, proximaEmDias: int };\n}\n\n/** Minha trajetória: verbos para o que já conquistou e o que falta. */\nfunction apiTrajetoria() {\n  var estado = estadoAssuntos();\n  var stats = estatisticasQuestoes();\n  var grupos = { platinei: [], detonando: [], construindo: [], base: [], naoVistoAlta: [] };\n  Conteudo.assuntos().forEach(function (a) {\n    var s = stats[a.id];\n    var ac = s && s.feitas ? s.acertos / s.feitas : null;\n    var item = { id: a.id, nome: a.nome, materiaId: a.materiaId, feitas: s ? s.feitas : 0, acerto: ac === null ? null : Math.round(ac * 100) };\n    if (ac !== null && ac >= 0.9 && s.feitas >= 20) grupos.platinei.push(item);\n    else if (ac !== null && ac >= 0.8 && s.feitas >= 10) grupos.detonando.push(item);\n    else if (ac !== null && ac < 0.5 && s.feitas >= 5) grupos.base.push(item);\n    else if (ac !== null || (estado[a.id] && estado[a.id].baseStatus)) grupos.construindo.push(item);\n    else if (a.estrelas >= 4) grupos.naoVistoAlta.push(item);\n  });\n  var total = Object.keys(stats).reduce(function (s, k) { return s + stats[k].feitas; }, 0);\n  return { grupos: grupos, totalQuestoes: total, perfil: Store.perfil(), semana: apiSemana() };\n}\n\n/** Cartão criado pelo aluno (texto ou print de cada lado). */\nfunction apiCriarFlashcard(dados) {\n  var frente = String(dados.frente || '').trim(), verso = String(dados.verso || '').trim();\n  if (!frente || !verso) throw new Error('Preencha a frente e o verso.');\n  Store.inserir('Flashcards', { id: Store.id(), em: new Date(), assuntoId: dados.assuntoId || '', frente: frente.slice(0, 4000), verso: verso.slice(0, 4000),\n    origem: 'Criado por você', intervaloDias: 0, facilidade: 2.5, proxima: hojeISO(), repeticoes: 0, acertos: 0, erros: 0 });\n  return { ok: true };\n}\n\n;\n/**\n * Plano do dia. Cada bloco de uma matéria segue o método:\n *   ~20 min de assunto novo (base) → fixação desse assunto → retomadas de outros\n *   assuntos da matéria que venceram → simulado aberto com tudo o que já foi visto.\n * Retomadas vencidas de qualquer matéria também entram no dia: é o sistema que lembra.\n */\nvar INTERVALOS_RETOMADA = [3, 7, 15, 30];\n\nfunction hojeISO(d) {\n  return Utilities.formatDate(d || new Date(), 'America/Recife', 'yyyy-MM-dd');\n}\n\nfunction diaDaSemana(iso) {\n  var p = iso.split('-');\n  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay(); // 0 = domingo\n}\n\nfunction somarDias(iso, n) {\n  var p = iso.split('-');\n  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + n, 12);\n  return hojeISO(d);\n}\n\nfunction estadoAssuntos() {\n  var o = {};\n  Store.linhas('Assuntos').forEach(function (l) { o[l.assuntoId] = l; });\n  return o;\n}\n\nfunction apiHoje(dados) {\n  var data = (dados && dados.data) || hojeISO();\n  var itens = Store.linhas('Plano').filter(function (l) { return String(l.data).slice(0, 10) === data; });\n  if (!itens.length) {\n    itens = gerarPlano(data);\n    Store.inserirVarios('Plano', itens);\n  }\n  itens.sort(function (a, b) { return Number(a.ordem) - Number(b.ordem); });\n  return { data: data, itens: itens.map(limparItem), resumo: resumoDoDia(itens) };\n}\n\nfunction limparItem(l) {\n  return { itemId: l.itemId, titulo: l.titulo, detalhe: l.detalhe, tipo: l.tipo, assuntoId: l.assuntoId,\n    materiaId: l.materiaId, minutos: Number(l.minutos) || 0, feito: String(l.feito) === '1' || l.feito === true, origem: l.origem };\n}\n\nfunction resumoDoDia(itens) {\n  var feitos = itens.filter(function (i) { return String(i.feito) === '1' || i.feito === true; }).length;\n  var min = itens.reduce(function (s, i) { return s + (Number(i.minutos) || 0); }, 0);\n  return { total: itens.length, feitos: feitos, minutos: min };\n}\n\nfunction gerarPlano(data) {\n  var dia = diaDaSemana(data);\n  var blocos = Store.linhas('Cronograma').filter(function (c) { return Number(c.dia) === dia; })\n    .sort(function (a, b) { return Number(a.ordem) - Number(b.ordem); });\n  var estado = estadoAssuntos();\n  var perfil = Store.perfil();\n  var baseMin = {};\n  try { baseMin = JSON.parse(perfil.baseMinutos || '{}'); } catch (e) { baseMin = {}; }\n  var todos = Conteudo.assuntos();\n  var usados = {};\n  var itens = [];\n  var ordem = 0;\n  function add(o) {\n    o.data = data; o.itemId = data + '-' + (ordem + 1); o.ordem = ordem++; o.feito = 0; o.origem = o.origem || 'sistema';\n    itens.push(o);\n  }\n  var vencida = function (id) {\n    var e = estado[id];\n    return e && e.proximaRetomada && String(e.proximaRetomada).slice(0, 10) <= data;\n  };\n\n  blocos.forEach(function (b) {\n    var m = Conteudo.materia(b.materiaId);\n    if (!m) return;\n    var daMateria = todos.filter(function (a) { return a.materiaId === m.id; });\n    var novo = daMateria.filter(function (a) { return !(estado[a.id] && estado[a.id].baseStatus) && !usados[a.id]; })\n      .sort(function (x, y) { return y.estrelas - x.estrelas; })[0];\n    var restante = Number(b.minutos);\n    if (novo) {\n      usados[novo.id] = true;\n      var mb = baseMin[novo.id] !== undefined ? Number(baseMin[novo.id]) : 20;\n      if (mb > 0) {\n        add({ titulo: novo.nome, detalhe: 'Construção de base, ' + mb + ' min', tipo: 'base', assuntoId: novo.id, materiaId: m.id, minutos: mb });\n        restante -= mb;\n      }\n      add({ titulo: novo.nome, detalhe: 'Fixação, 15 min de questões', tipo: 'fixacao', assuntoId: novo.id, materiaId: m.id, minutos: 15 });\n      restante -= 15;\n    }\n    daMateria.filter(function (a) { return vencida(a.id) && !usados[a.id]; }).slice(0, 2).forEach(function (a) {\n      usados[a.id] = true;\n      add({ titulo: a.nome, detalhe: 'Retomada, 3 a 5 questões', tipo: 'retomada', assuntoId: a.id, materiaId: m.id, minutos: 10 });\n      restante -= 10;\n    });\n    var vistos = daMateria.filter(function (a) { return estado[a.id] && estado[a.id].baseStatus; }).length;\n    if (vistos >= 3 && restante >= 10) {\n      add({ titulo: 'Simulado aberto de ' + m.nome, detalhe: 'Tudo o que você já viu (' + vistos + ' assuntos)', tipo: 'simulado', assuntoId: '', materiaId: m.id, minutos: Math.min(restante, 20) });\n    }\n  });\n\n  todos.filter(function (a) { return vencida(a.id) && !usados[a.id]; }).slice(0, 3).forEach(function (a) {\n    usados[a.id] = true;\n    add({ titulo: a.nome, detalhe: 'Retomada que venceu, 3 a 5 questões', tipo: 'retomada', assuntoId: a.id, materiaId: a.materiaId, minutos: 10 });\n  });\n  return itens;\n}\n\nfunction apiMarcarItem(dados) {\n  var l = Store.linhas('Plano').filter(function (x) { return x.itemId === dados.itemId; })[0];\n  if (!l) throw new Error('Item não encontrado.');\n  l.feito = dados.feito ? 1 : 0;\n  Store.salvarPor('Plano', 'itemId', l);\n  return apiHoje({ data: String(l.data).slice(0, 10) });\n}\n\n/** Botão + do dia: o aluno acrescenta o que quiser. */\nfunction apiAdicionarItem(dados) {\n  var data = dados.data || hojeISO();\n  var atuais = Store.linhas('Plano').filter(function (l) { return String(l.data).slice(0, 10) === data; });\n  var a = dados.assuntoId ? Conteudo.assunto(dados.assuntoId) : null;\n  Store.inserir('Plano', {\n    data: data, itemId: data + '-x' + Store.id(), titulo: dados.titulo || (a ? a.nome : 'Extra'),\n    detalhe: dados.detalhe || '', tipo: dados.tipo || 'extra', assuntoId: a ? a.id : '', materiaId: a ? a.materiaId : (dados.materiaId || ''),\n    minutos: Number(dados.minutos) || 15, feito: 0, origem: 'extra', ordem: atuais.length + 100\n  });\n  return apiHoje({ data: data });\n}\n\n/** Marca como feito o item do dia ligado a um assunto e tipo, se houver. */\nfunction concluirItemDoDia(assuntoId, tipo) {\n  var data = hojeISO();\n  Store.linhas('Plano').filter(function (l) {\n    return String(l.data).slice(0, 10) === data && l.assuntoId === assuntoId && l.tipo === tipo && String(l.feito) !== '1';\n  }).slice(0, 1).forEach(function (l) { l.feito = 1; Store.salvarPor('Plano', 'itemId', l); });\n}\n\nfunction apiSemana() {\n  var hoje = hojeISO();\n  var dia = diaDaSemana(hoje);\n  var inicio = somarDias(hoje, -((dia + 6) % 7)); // segunda\n  var datas = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return somarDias(inicio, i); });\n  var plano = Store.linhas('Plano');\n  var crono = Store.linhas('Cronograma');\n  return {\n    hoje: hoje,\n    dias: datas.map(function (d) {\n      var itens = plano.filter(function (l) { return String(l.data).slice(0, 10) === d; });\n      var blocos = crono.filter(function (c) { return Number(c.dia) === diaDaSemana(d); })\n        .sort(function (a, b) { return Number(a.ordem) - Number(b.ordem); })\n        .map(function (c) { return { materiaId: c.materiaId, minutos: Number(c.minutos) }; });\n      return { data: d, dia: diaDaSemana(d), blocos: blocos, feitos: itens.filter(function (i) { return String(i.feito) === '1'; }).length, total: itens.length };\n    }),\n    cronograma: crono.map(function (c) { return { dia: Number(c.dia), materiaId: c.materiaId, minutos: Number(c.minutos), ordem: Number(c.ordem) }; }),\n    viabilidade: viabilidade(crono)\n  };\n}\n\n/** Dá para fechar a ementa até o ENEM com essas horas? */\nfunction viabilidade(crono) {\n  var perfil = Store.perfil();\n  var enem = perfil.dataEnem || '2027-11-07';\n  var semanas = Math.max(1, Math.round((new Date(enem) - new Date()) / (7 * 864e5)));\n  return Conteudo.MATERIAS.map(function (m) {\n    var min = crono.filter(function (c) { return c.materiaId === m.id; }).reduce(function (s, c) { return s + Number(c.minutos); }, 0);\n    var horas = min / 60 * semanas;\n    var falta = Math.max(0, Math.ceil((m.horasEmenta - horas) / semanas * 60));\n    return { materiaId: m.id, minutosSemana: min, fecha: horas >= m.horasEmenta, faltaMinSemana: falta, semanas: semanas };\n  });\n}\n\nfunction apiSalvarCronograma(dados) {\n  var linhas = (dados.blocos || []).map(function (b, i) {\n    return { dia: Number(b.dia), materiaId: b.materiaId, minutos: Number(b.minutos) || 45, ordem: b.ordem !== undefined ? b.ordem : i };\n  });\n  Store.apagarOnde('Cronograma', function () { return true; });\n  Store.inserirVarios('Cronograma', linhas);\n  var hoje = hojeISO();\n  Store.apagarOnde('Plano', function (l) { return String(l.data).slice(0, 10) >= hoje && String(l.feito) !== '1' && l.origem === 'sistema'; });\n  var ficaram = Store.linhas('Plano').filter(function (l) { return String(l.data).slice(0, 10) === hoje; });\n  if (ficaram.length) {\n    var chave = function (l) { return l.tipo + '|' + l.assuntoId + '|' + l.materiaId; };\n    var tem = {};\n    ficaram.forEach(function (l) { tem[chave(l)] = true; });\n    var novos = gerarPlano(hoje).filter(function (l) { return !tem[chave(l)]; });\n    novos.forEach(function (l, i) { l.itemId = hoje + '-r' + Store.id(); l.ordem = 50 + i; });\n    Store.inserirVarios('Plano', novos);\n  }\n  return apiSemana();\n}\n\n;\n/** Setup: perfil, estrelas, simulado diagnóstico e plano inicial. */\n\nvar LIMITE_RAPIDO_SEGUNDOS = 10;\n\nfunction apiSalvarPerfil(dados) {\n  var permitido = ['nome', 'tom', 'curso', 'universidade', 'segundaOpcao', 'pesos', 'aulas', 'cursinhos', 'questoes',\n    'revisoes', 'registroErros', 'anotacoes', 'cenario1', 'cenario2', 'cenario1Lugar', 'cenario2Lugar', 'modoTempo', 'horasDia', 'horasSemana', 'passoSetup'];\n  var limpo = {};\n  permitido.forEach(function (k) { if (dados[k] !== undefined) limpo[k] = dados[k]; });\n  return Store.salvarPerfil(limpo);\n}\n\nfunction apiSalvarEstrelas(dados) {\n  var agora = new Date().toISOString();\n  Object.keys(dados.estrelas || {}).forEach(function (id) {\n    var n = Math.max(1, Math.min(5, Number(dados.estrelas[id]) || 1));\n    Store.salvarPor('Estrelas', 'assuntoId', { assuntoId: id, estrelas: n, em: agora });\n  });\n  return estrelasDoAluno();\n}\n\nfunction estrelasDoAluno() {\n  var o = {};\n  Store.linhas('Estrelas').forEach(function (l) { o[l.assuntoId] = Number(l.estrelas); });\n  return o;\n}\n\nfunction apiDiagnosticoQuestoes() {\n  var feitas = {};\n  Store.linhas('Diagnostico').forEach(function (l) { feitas[l.questaoId] = true; });\n  return { questoes: Conteudo.diagnostico(), feitas: Object.keys(feitas) };\n}\n\n/** Não aceita resposta sem a confiança marcada. */\nfunction apiResponderDiagnostico(dados) {\n  var CONF = ['seguranca', 'duvida', 'chute', 'naosei'];\n  if (CONF.indexOf(dados.confianca) < 0) throw new Error('Marque como você respondeu antes de seguir.');\n  var q = Conteudo.questaoDiagnostico(dados.questaoId);\n  if (!q) throw new Error('Questão não encontrada.');\n  var resposta = dados.confianca === 'naosei' && (dados.resposta === null || dados.resposta === undefined) ? -1 : Number(dados.resposta);\n  Store.salvarPor('Diagnostico', 'questaoId', {\n    questaoId: q.id, assuntoId: q.assuntoId, nivel: q.nivel, resposta: resposta,\n    acertou: resposta === q.correta ? 1 : 0, confianca: dados.confianca,\n    segundos: Math.max(0, Math.round(Number(dados.segundos) || 0)), alvoSegundos: q.alvo,\n    em: new Date().toISOString()\n  });\n  return { ok: true };\n}\n\n/**\n * Cruza estrelas e simulado. Se o tempo médio for menor que LIMITE_RAPIDO_SEGUNDOS,\n * o aluno só recebe o aviso de que vamos usar as estrelas; o dado vai só para a gestora.\n */\nfunction apiFinalizarDiagnostico() {\n  var respostas = Store.linhas('Diagnostico');\n  if (!respostas.length) throw new Error('Responda pelo menos uma questão.');\n  var media = respostas.reduce(function (s, r) { return s + Number(r.segundos); }, 0) / respostas.length;\n  var rapido = media < LIMITE_RAPIDO_SEGUNDOS;\n  Store.salvarPerfil({ diagnosticoMedia: Math.round(media * 10) / 10, diagnosticoValido: rapido ? '0' : '1' });\n  try { Admin.diagnostico(Session.getActiveUser().getEmail(), media, respostas.length, rapido); } catch (e) { }\n  if (rapido) {\n    return {\n      valido: false,\n      mensagem: 'Você respondeu as questões rápido demais (média abaixo de ' + LIMITE_RAPIDO_SEGUNDOS +\n        ' segundos), então vamos considerar só as suas estrelinhas para montar o plano. Quando quiser, refaça o diagnóstico com calma.',\n      achados: []\n    };\n  }\n  return { valido: true, achados: cruzarDiagnostico(respostas) };\n}\n\nfunction cruzarDiagnostico(respostas) {\n  var estrelas = estrelasDoAluno();\n  var porAssunto = {};\n  respostas.forEach(function (r) {\n    var a = porAssunto[r.assuntoId] = porAssunto[r.assuntoId] || { n: 0, certas: 0, seguras: 0, segurasErradas: 0, lentas: 0, chutadas: 0 };\n    a.n++;\n    var certa = Number(r.acertou) === 1;\n    if (certa && (r.confianca === 'seguranca' || r.confianca === 'duvida')) a.certas++;\n    if (certa && r.confianca === 'chute') a.chutadas++;\n    if (r.confianca === 'seguranca') { a.seguras++; if (!certa) a.segurasErradas++; }\n    if (Number(r.segundos) > Number(r.alvoSegundos)) a.lentas++;\n  });\n  var baseMin = {};\n  var achados = Object.keys(porAssunto).map(function (id) {\n    var a = porAssunto[id];\n    var nome = Conteudo.assunto(id).nome;\n    var est = estrelas[id] || 0;\n    var acerto = a.certas / a.n;\n    var meta, plano, min;\n    if (a.segurasErradas > 0) {\n      meta = 'ainda'; min = 35;\n      plano = 'Base de ' + min + ' min: você estava seguro, mas o conceito ficou torto.';\n    } else if (acerto >= 0.8 && a.lentas === 0) {\n      meta = 'atingida'; min = 0;\n      plano = 'Sem aula: só questões e flashcards.';\n    } else if (acerto >= 0.5 || a.chutadas) {\n      meta = 'parcial'; min = 15;\n      plano = 'Base de 15 min em 1,5x, com foco em questões.' + (a.lentas ? ' Treine tempo: você passou do alvo.' : '');\n    } else {\n      meta = 'ainda'; min = est <= 2 ? 40 : 30;\n      plano = 'Base de ' + min + ' min antes das questões.';\n    }\n    baseMin[id] = min;\n    return { assuntoId: id, assunto: nome, estrelas: est, meta: meta, plano: plano,\n      cruzou: est + (est === 1 ? ' estrela' : ' estrelas') + ' e acertou ' + a.certas + ' de ' + a.n + (a.chutadas ? ' (' + a.chutadas + ' no chute)' : '') + '.' };\n  });\n  Store.salvarPerfil({ baseMinutos: baseMin });\n  return achados;\n}\n\nfunction apiConcluirSetup() {\n  var perfil = Store.perfil();\n  if (!Store.linhas('Cronograma').length) Store.inserirVarios('Cronograma', cronogramaPadrao(perfil));\n  Store.salvarPerfil({ setupConcluido: '1', setupEm: new Date().toISOString() });\n  return apiBootstrap();\n}\n\n/** Distribui as matérias pelos dias conforme as horas e os pesos da universidade. */\nfunction cronogramaPadrao(perfil) {\n  var horas = {};\n  try { horas = JSON.parse(perfil.horasDia || '{}'); } catch (e) { horas = {}; }\n  if (perfil.modoTempo === 'semana') {\n    var total = Number(perfil.horasSemana) || 20;\n    [0, 1, 2, 3, 4, 5, 6].forEach(function (d) { horas[d] = d === 0 ? total * 0.1 : total * 0.15; });\n  }\n  var pesos = {};\n  try { pesos = JSON.parse(perfil.pesos || '{}'); } catch (e) { pesos = {}; }\n  var areaPeso = function (area) { return Number(pesos[area]) || 2; };\n  var fila = [];\n  Conteudo.MATERIAS.forEach(function (m) {\n    var n = Math.max(1, Math.round(areaPeso(m.area === 'lin' && m.id === 'red' ? 'red' : m.area)));\n    for (var i = 0; i < n; i++) fila.push(m.id);\n  });\n  var linhas = [], k = 0;\n  for (var d = 0; d < 7; d++) {\n    var minutos = Math.round((Number(horas[d]) || (d === 0 ? 2 : 3)) * 60);\n    var ordem = 0;\n    while (minutos >= 45) {\n      var bloco = minutos >= 90 ? 60 : 45;\n      linhas.push({ dia: d, materiaId: fila[k % fila.length], minutos: bloco, ordem: ordem++ });\n      k++; minutos -= bloco;\n    }\n  }\n  return linhas;\n}\n\n;\n/**\n * Guarda tudo no Drive do aluno:\n *   codigoM vestibular/\n *     Código M Vestibular - dados   (planilha, uma aba por tipo de registro)\n *     Materiais/<Matéria>/<Assunto>/ (uploads, prints)\n */\nvar Store = (function () {\n  var PASTA = 'codigoM vestibular';\n  var PLANILHA = 'Código M Vestibular - dados';\n\n  var ABAS = {\n    Perfil: ['chave', 'valor'],\n    Estrelas: ['assuntoId', 'estrelas', 'em'],\n    Diagnostico: ['questaoId', 'assuntoId', 'nivel', 'resposta', 'acertou', 'confianca', 'segundos', 'alvoSegundos', 'em'],\n    Assuntos: ['assuntoId', 'baseStatus', 'baseEm', 'fixacaoEm', 'ultimaRetomada', 'proximaRetomada', 'retomadas', 'revisoes'],\n    Questoes: ['id', 'em', 'assuntoId', 'tipo', 'feitas', 'acertos'],\n    Duvidas: ['id', 'em', 'assuntoId', 'tipo', 'duvida', 'tentativa', 'resposta', 'status', 'printUrl'],\n    Erros: ['id', 'em', 'assuntoId', 'area', 'origem', 'enunciado', 'alternativas', 'marcada', 'gabarito', 'comentario', 'printUrl', 'causa', 'correcao', 'resolvida', 'tentativas', 'dificuldade'],\n    Materiais: ['id', 'em', 'assuntoId', 'tipo', 'nome', 'url', 'arquivoId', 'outrosAssuntos'],\n    Cronograma: ['dia', 'materiaId', 'minutos', 'ordem'],\n    Plano: ['data', 'itemId', 'titulo', 'detalhe', 'tipo', 'assuntoId', 'materiaId', 'minutos', 'feito', 'origem', 'ordem'],\n    Flashcards: ['id', 'em', 'assuntoId', 'frente', 'verso', 'origem', 'intervaloDias', 'facilidade', 'proxima', 'repeticoes', 'acertos', 'erros']\n  };\n\n  function props() { return PropertiesService.getUserProperties(); }\n\n  function garantirEspaco() {\n    var p = props();\n    var pastaId = p.getProperty('pastaId');\n    var planilhaId = p.getProperty('planilhaId');\n    var pasta = null;\n    if (pastaId) { try { pasta = DriveApp.getFolderById(pastaId); } catch (e) { pasta = null; } }\n    if (!pasta) {\n      var it = DriveApp.getRootFolder().getFoldersByName(PASTA);\n      pasta = it.hasNext() ? it.next() : DriveApp.getRootFolder().createFolder(PASTA);\n      p.setProperty('pastaId', pasta.getId());\n    }\n    var ss = null;\n    if (planilhaId) { try { ss = SpreadsheetApp.openById(planilhaId); } catch (e) { ss = null; } }\n    if (!ss) {\n      ss = SpreadsheetApp.create(PLANILHA);\n      var arquivo = DriveApp.getFileById(ss.getId());\n      arquivo.moveTo(pasta);\n      p.setProperty('planilhaId', ss.getId());\n    }\n    Object.keys(ABAS).forEach(function (nome) {\n      var sh = ss.getSheetByName(nome);\n      if (!sh) {\n        sh = ss.insertSheet(nome);\n        sh.getRange(1, 1, 1, ABAS[nome].length).setValues([ABAS[nome]]);\n        sh.setFrozenRows(1);\n      }\n    });\n    var padrao = ss.getSheetByName('Sheet1') || ss.getSheetByName('Página1');\n    if (padrao && ss.getSheets().length > 1) ss.deleteSheet(padrao);\n    return { pastaId: pasta.getId(), planilhaId: ss.getId() };\n  }\n\n  var _ss = null;\n  function planilha() {\n    if (_ss) return _ss;\n    var id = props().getProperty('planilhaId');\n    if (!id) id = garantirEspaco().planilhaId;\n    _ss = SpreadsheetApp.openById(id);\n    return _ss;\n  }\n\n  function aba(nome) {\n    var sh = planilha().getSheetByName(nome);\n    if (!sh) { garantirEspaco(); sh = planilha().getSheetByName(nome); }\n    return sh;\n  }\n\n  function linhas(nome) {\n    var sh = aba(nome);\n    var n = sh.getLastRow();\n    if (n < 2) return [];\n    var cab = ABAS[nome];\n    var vals = sh.getRange(2, 1, n - 1, cab.length).getValues();\n    return vals.map(function (v, i) {\n      var o = { _linha: i + 2 };\n      cab.forEach(function (c, j) { o[c] = v[j] instanceof Date ? v[j].toISOString() : v[j]; });\n      return o;\n    });\n  }\n\n  function linhaDe(nome, obj) {\n    return ABAS[nome].map(function (c) { return obj[c] === undefined || obj[c] === null ? '' : obj[c]; });\n  }\n\n  function inserir(nome, obj) {\n    aba(nome).appendRow(linhaDe(nome, obj));\n    return obj;\n  }\n\n  function inserirVarios(nome, objs) {\n    if (!objs.length) return;\n    var sh = aba(nome);\n    var inicio = sh.getLastRow() + 1;\n    sh.getRange(inicio, 1, objs.length, ABAS[nome].length).setValues(objs.map(function (o) { return linhaDe(nome, o); }));\n  }\n\n  /** Atualiza a primeira linha onde chave === valor, ou insere. */\n  function salvarPor(nome, chave, obj) {\n    var existente = linhas(nome).filter(function (l) { return String(l[chave]) === String(obj[chave]); })[0];\n    if (!existente) return inserir(nome, obj);\n    var novo = {};\n    ABAS[nome].forEach(function (c) { novo[c] = obj[c] !== undefined ? obj[c] : existente[c]; });\n    aba(nome).getRange(existente._linha, 1, 1, ABAS[nome].length).setValues([linhaDe(nome, novo)]);\n    return novo;\n  }\n\n  function apagarOnde(nome, filtro) {\n    var sh = aba(nome);\n    var ls = linhas(nome).filter(filtro);\n    for (var i = ls.length - 1; i >= 0; i--) sh.deleteRow(ls[i]._linha);\n  }\n\n  function perfil() {\n    var o = {};\n    linhas('Perfil').forEach(function (l) { o[l.chave] = String(l.valor); });\n    return o;\n  }\n\n  function salvarPerfil(obj) {\n    Object.keys(obj).forEach(function (k) {\n      var v = obj[k];\n      salvarPor('Perfil', 'chave', { chave: k, valor: typeof v === 'object' ? JSON.stringify(v) : v });\n    });\n    return perfil();\n  }\n\n  function pastaMateriais(materia, assunto) {\n    var raiz = DriveApp.getFolderById(props().getProperty('pastaId') || garantirEspaco().pastaId);\n    var caminho = ['Materiais', materia, assunto].filter(Boolean);\n    var atual = raiz;\n    caminho.forEach(function (nome) {\n      var it = atual.getFoldersByName(nome);\n      atual = it.hasNext() ? it.next() : atual.createFolder(nome);\n    });\n    return atual;\n  }\n\n  function id() { return Utilities.getUuid().slice(0, 8); }\n\n  return {\n    ABAS: ABAS,\n    garantirEspaco: garantirEspaco,\n    linhas: linhas,\n    inserir: inserir,\n    inserirVarios: inserirVarios,\n    salvarPor: salvarPor,\n    apagarOnde: apagarOnde,\n    perfil: perfil,\n    salvarPerfil: salvarPerfil,\n    pastaMateriais: pastaMateriais,\n    id: id,\n    _reset: function () { _ss = null; }\n  };\n})();\n\n;return { api: api };")).apply(null, nomes.map(function (n) { return amb.ctx[n]; }));
+  /* Guarda os testes só neste navegador: planilha do aluno e propriedades. Arquivos enviados não são guardados. */
+  var CHAVE = 'codigoM-demo-v1';
+  function guardar() {
+    try {
+      var ss = amb.planilhas[amb.userProps.planilhaId];
+      if (!ss) return;
+      localStorage.setItem(CHAVE, JSON.stringify({ props: amb.userProps, nome: ss.nome, abas: ss.abas.map(function (a) { return { n: a.nome, d: a.d }; }) }));
+    } catch (e) { console.warn('demo: não consegui guardar', e); }
+  }
+  (function restaurar() {
+    try {
+      var g = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+      if (!g) return;
+      var ss = amb.ctx.SpreadsheetApp.create(g.nome);
+      ss.abas = []; g.abas.forEach(function (a) { ss.insertSheet(a.n).d = a.d; });
+      Object.assign(amb.userProps, g.props, { planilhaId: ss.getId() });
+      delete amb.userProps.pastaId;
+    } catch (e) { console.warn('demo: não consegui restaurar', e); }
+  })();
+  window.recomecarDemo = function () {
+    if (!confirm('Apagar os seus testes e começar do zero?')) return;
+    localStorage.removeItem(CHAVE); location.reload();
+  };
+  function copia(o) { return JSON.parse(JSON.stringify(o === undefined ? null : o)); }
+  function runner() {
+    var ok = function () {}, falha = function () {};
+    var r = {
+      withSuccessHandler: function (f) { ok = f; return r; },
+      withFailureHandler: function (f) { falha = f; return r; },
+      api: function (acao, dados) { setTimeout(function () { var x; try { x = copia(servidor.api(acao, copia(dados || {}))); } catch (e) { console.warn('api ' + acao + ': ' + e.message); guardar(); falha(e); return; } guardar(); ok(x); }, 60); }
+    };
+    return r;
+  }
+  window.google = { script: { get run() { return runner(); } } };
+})();</script>
+  <base target="_top">
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root{--ink:#161A33;--ink2:#2E3350;--ink3:#4A4F6A;--bg:#EEF0FA;--ok:#3DD68C;--azul:#4D8DFF;--ruim:#FF5A5F;--amarelo:#FFD43B;--roxo:#A77BFF}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Figtree,system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.blobs span{position:fixed;border-radius:50%;filter:blur(80px);opacity:.45;pointer-events:none;z-index:0}
+.b1{width:520px;height:520px;left:-160px;top:-80px;background:#A77BFF}
+.b2{width:480px;height:480px;right:-140px;top:280px;background:#FF7AC6}
+.b3{width:420px;height:420px;left:40%;bottom:-200px;background:#2FD4C8}
+.app{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:14px clamp(10px,3vw,36px) 80px;display:flex;flex-direction:column;gap:16px}
+.carregando{padding:40px;text-align:center;font-weight:700}
+.glass{background:rgba(255,255,255,.66);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 40px rgba(60,40,140,.08);border-radius:26px}
+.pad{padding:18px}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4vw,46px);line-height:1;font-weight:800}
+h2{font-size:22px;font-weight:800}
+h3{font-size:18px;font-weight:800}
+p{margin:0}
+.sub{color:var(--ink2)}
+.mini{font-size:13px;color:var(--ink3)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.grid{display:grid;gap:12px}
+.bt{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 16px;border-radius:14px;border:0;font-weight:800;font-size:14px;background:#fff;text-decoration:none;color:var(--ink)}
+.bt.esc{background:var(--ink);color:#fff}
+.bt.ok{background:#C7F5DD}
+.bt.peq{min-height:36px;padding:0 12px;font-size:13px}
+.bt[disabled]{opacity:.45;cursor:not-allowed}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:14px}
+.chip[aria-pressed=true],.chip[aria-checked=true]{background:var(--ink);color:#fff}
+.tag{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12.5px}
+.in{border-radius:12px;border:1px solid #D7DAE6;padding:9px 11px;background:#fff;width:100%}
+label.lb{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13.5px}
+.branco{background:#fff;border-radius:18px;padding:14px}
+.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.coach{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.9);border-radius:18px;padding:12px 14px}
+.coach .m{flex:none;width:34px;height:34px;border-radius:11px;background:var(--ink);color:var(--amarelo);display:grid;place-items:center;font-weight:800;font-family:'Bricolage Grotesque',sans-serif}
+.ib{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:#fff;font:italic 800 13px Georgia,serif;padding:0;line-height:1}
+.pop{background:var(--ink);color:#fff;border-radius:14px;padding:10px 12px;font-size:13.5px}
+.pop a{color:var(--amarelo);font-weight:700}
+.aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;font-weight:700;max-width:min(560px,92vw);box-shadow:0 14px 40px rgba(0,0,0,.25)}
+/* topo */
+.topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:10px 12px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);background:none;border:0;padding:0}
+.logo .m{display:grid;place-items:center;width:40px;height:40px;border-radius:14px;background:var(--ink);color:#fff;font:800 22px 'Bricolage Grotesque',sans-serif}
+.nav{display:flex;flex-wrap:wrap;gap:2px}
+.nav button{padding:9px 14px;border-radius:999px;border:0;background:transparent;font-weight:700;font-size:14px;color:var(--ink2)}
+.nav button[aria-current=page]{background:var(--ink);color:#fff}
+.rede{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.rede i{width:9px;height:9px;border-radius:50%;background:#2BB673}
+.rede.off i{background:var(--ruim)}
+.pomo{position:relative}
+.pomo-pop{position:absolute;right:0;top:48px;z-index:30;width:300px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 16px 50px rgba(40,30,110,.2)}
+/* início */
+.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.hero .principal{flex:3 1 520px;padding:22px}
+.hero .registro{flex:1 1 300px;padding:18px}
+.passo-item{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px}
+.passo-item.feito{opacity:.75}
+.passo-item .barra{flex:none;width:12px;align-self:stretch;border-radius:6px}
+.check{flex:none;width:32px;height:32px;border-radius:10px;border:2px solid var(--ink);background:#fff;display:grid;place-items:center;padding:0}
+.check[aria-pressed=true]{background:var(--ink)}
+.semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.dia{background:#fff;border-radius:16px;padding:8px;min-height:110px;display:flex;flex-direction:column;gap:4px}
+.dia.hoje{outline:3px solid var(--ink)}
+.bloco{border-radius:10px;padding:4px 8px;font-size:12.5px;font-weight:700}
+/* assunto */
+.assunto-layout{display:grid;grid-template-columns:260px minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:1100px){.assunto-layout{grid-template-columns:minmax(0,1fr)}}
+.trilha{position:sticky;top:12px}
+.trilha button{width:100%;text-align:left;display:flex;gap:8px;align-items:center;border:0;background:#fff;border-radius:14px;padding:8px 10px;font-weight:700;font-size:13.5px}
+.trilha button.atual{outline:2px solid var(--ink)}
+.evol{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 14px}
+.emoji{font-size:30px;line-height:1}
+.aula{background:var(--ink);border-radius:18px;overflow:hidden;resize:horizontal;min-width:280px;max-width:100%}
+.aula iframe{width:100%;aspect-ratio:16/9;border:0;display:block;background:#2B2F55}
+.colar{border:2px dashed #C9CCDA;border-radius:14px;padding:14px;text-align:center;font-weight:700;color:var(--ink3);background:rgba(255,255,255,.6)}
+.colar img{max-width:100%;max-height:180px;border-radius:10px}
+.festa{position:fixed;inset:0;background:rgba(22,26,51,.45);display:flex;align-items:center;justify-content:center;z-index:60}
+.festa .caixa{background:#fff;border-radius:30px;padding:28px;max-width:520px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.q-banco{background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.alt{text-align:left;min-height:44px;border-radius:12px;border:2px solid #E1E3EC;background:#fff;padding:8px 12px;font-weight:600}
+.alt[aria-pressed=true]{border-color:var(--ink);background:#E4E8FF}
+.alt.certa{background:#C7F5DD;border-color:var(--ink)}
+.alt.errada{background:#FFD9DA}
+.estrelas button{width:28px;height:34px;border:0;background:transparent;padding:0}
+.card-fc{min-height:340px;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center}
+</style>
+
+</head>
+<body>
+  <div style="position:relative;z-index:50;background:#12355b;color:#fff;font:600 14px/1.4 Figtree,sans-serif;text-align:center;padding:8px 12px">Demonstração · seus testes ficam salvos só neste navegador <button type="button" onclick="recomecarDemo()" style="margin-left:8px;border:0;border-radius:99px;padding:4px 12px;font:inherit;color:#12355b;background:#fff;cursor:pointer">Recomeçar do zero</button></div>
+  <div class="blobs" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+  <div id="app" class="app"><p class="carregando">Abrindo o Código M…</p></div>
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+  <script>
+/* Código M Vestibular — front-end. Toda chamada passa por api(acao, dados). */
+var S = { tela: 'carregando', boot: null, setup: { passo: 0 }, hoje: null, semana: null, assunto: null, erros: null, fc: null, traj: null, materias: null, ui: {} };
+var CORES = {};
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(sel) { return document.querySelector(sel); }
+function avisar(msg, ms) {
+  var a = $('#aviso'); a.textContent = msg; a.hidden = false;
+  clearTimeout(avisar._t); avisar._t = setTimeout(function () { a.hidden = true; }, ms || 4000);
+}
+
+function api(acao, dados) {
+  return new Promise(function (ok, falha) {
+    if (!navigator.onLine && Offline.podeGuardar(acao)) { Offline.guardar(acao, dados); ok(null); return; }
+    google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { avisar(e && e.message ? e.message : 'Algo deu errado.'); falha(e); }).api(acao, dados || {});
+  });
+}
+
+/* ---------- Offline: registros ficam no aparelho e sobem quando a internet volta ---------- */
+var Offline = {
+  ACOES: ['registrarQuestoes', 'avaliarFlashcard', 'marcarItem'],
+  podeGuardar: function (a) { return this.ACOES.indexOf(a) >= 0; },
+  fila: function () { try { return JSON.parse(localStorage.getItem('cm_fila') || '[]'); } catch (e) { return []; } },
+  guardar: function (acao, dados) {
+    var f = this.fila(); f.push([acao, dados]); localStorage.setItem('cm_fila', JSON.stringify(f));
+    avisar('Sem internet: guardei aqui no aparelho e envio quando voltar.');
+  },
+  enviar: function () {
+    var f = this.fila(); if (!f.length) return;
+    localStorage.setItem('cm_fila', '[]');
+    var falhas = [];
+    var proximo = function (i) {
+      if (i >= f.length) { avisar(falhas.length ? 'Não consegui salvar ' + falhas.length + ' registro(s). Tento de novo depois.' : 'Pronto: tudo o que você fez offline foi salvo.'); if (falhas.length) localStorage.setItem('cm_fila', JSON.stringify(falhas)); return; }
+      google.script.run.withSuccessHandler(function () { proximo(i + 1); }).withFailureHandler(function () { falhas.push(f[i]); proximo(i + 1); }).api(f[i][0], f[i][1]);
+    };
+    proximo(0);
+  }
+};
+window.addEventListener('online', function () { desenharTopo(); Offline.enviar(); });
+window.addEventListener('offline', function () { desenharTopo(); });
+
+/* ---------- Pomodoro com pausa útil ---------- */
+var Pomo = { inicio: Date.now(), aberto: false, foco: 25 * 60,
+  MISSOES: ['Encha a garrafa de água e explique em voz alta, em 1 minuto, o que acabou de estudar.', 'Levante, alongue o pescoço e os ombros e diga 3 palavras-chave do assunto.', 'Olhe para longe por 20 segundos e lembre a última questão que errou.', 'Faça 10 respirações lentas e escreva uma dúvida que ficou.'],
+  resto: function () { var s = this.foco - Math.floor((Date.now() - this.inicio) / 1000) % (30 * 60); return s; },
+  texto: function () { var r = this.resto(); if (r <= 0) return 'Pausa'; return Math.floor(r / 60) + ':' + ('0' + r % 60).slice(-2); },
+  missao: function () { return this.MISSOES[Math.floor(Date.now() / 6e5) % this.MISSOES.length]; }
+};
+setInterval(function () {
+  var el = $('#pomoTxt'); if (el) el.textContent = Pomo.texto();
+  if (Pomo.resto() === 0) { Pomo.aberto = true; desenharTopo(); }
+}, 1000);
+
+/* ---------- Prints de tela (só detecta atalhos do teclado; não vê prints do celular ou de outros programas) ---------- */
+document.addEventListener('keyup', function (e) {
+  var mac = e.metaKey && e.shiftKey && ['3', '4', '5'].indexOf(e.key) >= 0;
+  if (e.key !== 'PrintScreen' && !mac) return;
+  if (!S.ui.vendoBanco) return; // só nas questões do banco do Código M, não nos seus prints de estudo
+  api('registrarPrint', { tela: S.tela, questaoId: S.ui.vendoBanco }).then(function (r) {
+    if (r && r.avisar) avisar('Um print para mostrar para um amigo é legaaaal, 2 prints não é tão legal assim, ok? Vamos respeitar os direitos de uso.', 7000);
+  });
+});
+
+/* ---------- Navegação ---------- */
+function ir(tela, extra) {
+  S.tela = tela; S.ui = Object.assign({}, extra || {});
+  window.scrollTo(0, 0);
+  var carregar = {
+    inicio: function () { return Promise.all([api('hoje'), api('semana')]).then(function (r) { S.hoje = r[0]; S.semana = r[1]; }); },
+    assunto: function () { return api('assunto', { id: extra.id }).then(function (r) { S.assunto = r; }); },
+    erros: function () { return api('erros').then(function (r) { S.erros = r; }); },
+    flashcards: function () { return api('flashcards', { minutos: S.ui.minutos || 10 }).then(function (r) { S.fc = r; S.ui.i = 0; }); },
+    area: function () { return api('trajetoria').then(function (r) { S.traj = r; }); },
+    materias: function () { return api('materias').then(function (r) { S.materias = r; }); },
+    setup: function () { return Promise.resolve(); }
+  }[tela] || function () { return Promise.resolve(); };
+  desenhar(true);
+  carregar().then(function () { desenhar(); });
+}
+
+function desenhar(carregando) {
+  var app = $('#app');
+  if (S.tela === 'boasvindas') { app.innerHTML = vBoasVindas(); return; }
+  var corpo = carregando ? '<p class="carregando">Carregando…</p>' : ({
+    setup: vSetup, inicio: vInicio, assunto: vAssunto, erros: vErros, flashcards: vFlashcards, area: vArea, materias: vMaterias
+  }[S.tela] || function () { return ''; })();
+  app.innerHTML = '<header class="glass topo" id="topo"></header>' + corpo;
+  desenharTopo();
+  if (!carregando && S.tela === 'setup' && S.setup.passo === 2) Diag.iniciarRelogio();
+}
+
+function desenharTopo() {
+  var t = $('#topo'); if (!t) return;
+  var itens = [['inicio', 'Início'], ['materias', 'Matérias e assuntos'], ['erros', 'Caderno de erros'], ['flashcards', 'Flashcards'], ['area', 'Minha área']];
+  var on = navigator.onLine;
+  t.innerHTML = '<button class="logo" data-ir="inicio"><span class="m">M</span><span style="font:800 18px Bricolage Grotesque,sans-serif;line-height:1">Código M<br><span class="mini" style="font-weight:700">vestibular</span></span></button>' +
+    '<nav class="nav" aria-label="Principal">' + itens.map(function (i) { return '<button data-ir="' + i[0] + '" aria-current="' + (S.tela === i[0] || (i[0] === 'materias' && S.tela === 'assunto') ? 'page' : 'false') + '">' + i[1] + '</button>'; }).join('') + '</nav>' +
+    '<div class="row pomo"><span class="rede ' + (on ? '' : 'off') + '" title="' + (on ? 'Tudo salvo.' : 'Sem internet: o que você registrar fica no aparelho e sobe quando voltar.') + '"><i></i>' + (on ? 'online' : 'offline') + '</span>' +
+    '<button class="bt peq" data-acao="pomo" aria-expanded="' + Pomo.aberto + '">⏱ <span id="pomoTxt">' + Pomo.texto() + '</span></button>' +
+    (Pomo.aberto ? '<div class="pomo-pop col"><h3>Pomodoro: 25 de foco, 5 de pausa</h3><p>Na sua pausa útil, a missão é:</p><p class="branco" style="background:#FFF1B8;font-weight:700">' + esc(Pomo.missao()) + '</p><div class="row"><button class="bt esc peq" data-acao="pomoPausa">Começar pausa</button><button class="bt peq" data-acao="pomoFechar">Mais 10 min</button></div></div>' : '') +
+    '</div>';
+}
+
+/* ---------- Delegação de cliques ---------- */
+document.addEventListener('click', function (e) {
+  var alvo = e.target.closest('[data-ir],[data-acao]');
+  if (!alvo) return;
+  if (alvo.dataset.ir) { ir(alvo.dataset.ir, alvo.dataset.id ? { id: alvo.dataset.id } : {}); return; }
+  var fn = ACOES[alvo.dataset.acao];
+  if (fn) { e.preventDefault(); fn(alvo); }
+});
+
+var ACOES = {
+  pomo: function () { Pomo.aberto = !Pomo.aberto; desenharTopo(); },
+  pomoPausa: function () { Pomo.aberto = false; Pomo.inicio = Date.now() - 25 * 60 * 1000; desenharTopo(); },
+  pomoFechar: function () { Pomo.aberto = false; Pomo.inicio = Date.now() - (Pomo.foco - 600) * 1000; desenharTopo(); }
+};
+
+/* ---------- Boas-vindas (login) ---------- */
+function vBoasVindas() {
+  return '<section class="glass pad col" style="max-width:620px;margin:8vh auto;padding:32px;gap:16px">' +
+    '<span class="logo"><span class="m">M</span><b style="font:800 22px Bricolage Grotesque,sans-serif">Código M vestibular</b></span>' +
+    '<h1>Hackeando a sua aprovação</h1>' +
+    '<p class="sub">Você entrou com a conta Google <b>' + esc(S.boot.email) + '</b>. Vou criar no seu Drive a pasta <b>codigoM vestibular</b>, com a planilha onde ficam seus registros e seus materiais.</p>' +
+    '<label class="row" style="align-items:flex-start;font-size:14px"><input type="checkbox" id="termos" style="width:20px;height:20px"> <span>Concordo que o Código M guarde meus registros de estudo no meu Drive e que a equipe do Código M receba uma cópia dos materiais que eu anexar e dos meus dados de uso, para acompanhar meu estudo. Se eu tiver menos de 18 anos, meu responsável está de acordo.</span></label>' +
+    '<button class="bt esc" data-acao="aceitar" style="min-height:52px">Entrar e montar meu plano</button></section>';
+}
+ACOES.aceitar = function () {
+  if (!$('#termos').checked) { avisar('Marque que você concorda para continuar.'); return; }
+  api('aceitarTermos').then(iniciar);
+};
+
+function iniciar(boot) {
+  S.boot = boot;
+  if (boot.conteudo) boot.conteudo.materias.forEach(function (m) { CORES[m.id] = m.cor; });
+  if (boot.tela === 'boasvindas') { S.tela = 'boasvindas'; desenhar(); return; }
+  if (boot.tela === 'setup') { S.setup.passo = Number(boot.perfil.passoSetup) || 0; ir('setup'); return; }
+  ir('inicio');
+}
+
+function materia(id) { return (S.boot.conteudo.materias.filter(function (m) { return m.id === id; })[0]) || { nome: '', cor: '#C9CCDA' }; }
+function assuntoNome(id) { var a = S.boot.conteudo.assuntos.filter(function (x) { return x.id === id; })[0]; return a ? a.nome : ''; }
+function estrelasTxt(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+function frase(chave, padraoDiv, padraoFormal) {
+  var f = (S.boot.config && S.boot.config.frases && S.boot.config.frases[chave]) || {};
+  var formal = S.boot.perfil && S.boot.perfil.tom === 'formal';
+  return formal ? (f.formal || padraoFormal || padraoDiv) : (f.divertido || padraoDiv);
+}
+function recurso(nome) { var r = S.boot.config && S.boot.config.recursos; return !r || r[nome] !== false; }
+</script>
+<script>
+/* ---------- Setup ---------- */
+var PASSOS = ['Objetivo', 'Quanto você sabe', 'Simulado diagnóstico', 'Como você estuda', 'Setup, lugar e tempo', 'Seu plano'];
+var VIDEOS = ['por que o objetivo muda tudo', 'como dar as estrelas', 'como funciona o diagnóstico', 'por que perguntamos isso', 'seus cenários de estudo', 'como ler o seu plano'];
+var FAQ = [
+  [['Não sei qual curso escolher', 'Escolha o mais difícil que você consideraria. Quem se prepara para o mais concorrido passa nos outros. Dá para trocar depois.'], ['Os pesos da minha universidade estão errados', 'Ajuste com + e −. Eles mudam a prioridade dos assuntos.'], ['Posso parar e voltar depois?', 'Pode. Cada passo fica salvo.']],
+  [['E se eu não lembrar se vi o assunto?', 'Dê 1 ou 2 estrelas. O diagnóstico corrige depois.'], ['Preciso avaliar tudo hoje?', 'Não. Avalie o que lembra e volte depois.']],
+  [['Por que tem cronômetro?', 'Agilidade é um dos pilares. Questão direta deveria sair em uns 30 segundos; as longas, em até 3 minutos.'], ['Posso pular a pergunta de segurança?', 'Não: é ela que separa o que você sabe do que acertou no chute.'], ['Posso pesquisar?', 'Não. Aqui errar é útil: mostra por onde começar.']],
+  [['Não tenho cursinho', 'Marque "Não terei aulas, sou autodidata". Eu indico aulas por assunto.'], ['Uso mais de uma plataforma', 'Marque todas. Cada assunto vai ter os links das que você usa.']],
+  [['Por que dois cenários?', 'No cursinho, só com notebook, eu sugiro questões e flashcards. Em casa, aulas e anotações.']],
+  [['O que significam as tags?', 'Meta atingida: siga em frente. Parcialmente: só um ajuste. Ainda não: é aqui que o plano começa.']]
+];
+var OPC = {
+  cursos: ['Medicina', 'Odontologia', 'Direito', 'Engenharia', 'Outro curso', 'Ainda não sei'],
+  aulas: ['Cursinho online', 'Cursinho presencial', 'Aulas do colégio', 'YouTube', 'Não terei aulas, sou autodidata'],
+  questoes: ['Banco de questões do cursinho', 'Plataforma de questões', 'Livro físico', 'Provas antigas em PDF', 'Listas do colégio'],
+  revisoes: ['Anki ou flashcards', 'Releio resumos', 'Refaço questões', 'Mapas mentais', 'Ainda não reviso'],
+  registroErros: ['Em lista de questões', 'Caderno de dúvidas', 'Caderno de erros', 'Não registro'],
+  anotacoes: ['Resumo no papel', 'Resumo no tablet', 'Risco os slides', 'Anoto dúvidas', 'Não anoto'],
+  equipamentos: ['Desktop', 'Notebook', 'Monitor extra', 'iPad ou tablet', 'Celular', 'Papel e caneta', 'Fone'],
+  lugares: ['Lugar fixo em casa', 'Quarto', 'Sala', 'Biblioteca', 'Cursinho', 'Muda sempre']
+};
+var AREAS_PESO = [['nat', 'Ciências da Natureza', '#3DD68C'], ['hum', 'Ciências Humanas', '#A77BFF'], ['mat', 'Matemática', '#FF5A5F'], ['lin', 'Linguagens', '#FF7AC6'], ['red', 'Redação', '#C9CCDA']];
+var DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function perfilVal(k, padrao) {
+  var p = (S.boot && S.boot.perfil) || {};
+  if (S.setup.d && S.setup.d[k] !== undefined) return S.setup.d[k];
+  if (p[k] === undefined || p[k] === '') return padrao;
+  try { return JSON.parse(p[k]); } catch (e) { return p[k]; }
+}
+function setP(k, v) { S.setup.d = S.setup.d || {}; S.setup.d[k] = v; }
+function lista(k) { var v = perfilVal(k, []); return Array.isArray(v) ? v : []; }
+
+function vSetup() {
+  var p = S.setup.passo;
+  var faq = FAQ[p].map(function (f) { return '<details class="branco"><summary style="font-weight:700;cursor:pointer">' + esc(f[0]) + '</summary><p class="mini" style="margin-top:6px">' + esc(f[1]) + '</p></details>'; }).join('');
+  var passos = '<ol class="grid" style="list-style:none;margin:0;padding:0;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">' + PASSOS.map(function (n, i) {
+    var cur = i === p;
+    return '<li><button data-acao="irPasso" data-i="' + i + '" aria-current="' + (cur ? 'step' : 'false') + '" class="bt" style="width:100%;flex-direction:column;align-items:flex-start;min-height:58px;background:' + (cur ? '#161A33' : 'rgba(255,255,255,.75)') + ';color:' + (cur ? '#fff' : '#161A33') + '"><span class="mini" style="color:inherit;opacity:.8">' + (cur ? 'Agora' : 'Passo ' + (i + 1)) + '</span>' + n + '</button></li>';
+  }).join('') + '</ol>';
+  var corpo = [stObjetivo, stEstrelas, stDiagnostico, stComoEstuda, stLugar, stPlano][p]();
+  var rodape = p === 2 ? '' : '<div class="row" style="justify-content:space-between;margin-top:auto"><button class="bt" data-acao="voltarPasso">Voltar</button><button class="bt esc" data-acao="avancarPasso">' + (p === 5 ? 'Ir para o meu início' : 'Continuar') + '</button></div>';
+  return '<div class="col" style="gap:6px"><h1>Antes de tudo, me conta de você</h1><p class="sub">Dê play no vídeo e vá respondendo junto. As dúvidas mais comuns estão embaixo dele.</p></div>' + passos +
+    '<div class="row" style="align-items:flex-start;gap:16px"><aside class="col" style="flex:1 1 280px;max-width:360px">' +
+    '<div style="background:#161A33;border-radius:20px;overflow:hidden"><div style="aspect-ratio:16/10;background:linear-gradient(135deg,#FF7AC6,#A77BFF);display:grid;place-items:center"><span style="width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center">▶</span></div><p style="color:#fff;font-weight:700;padding:10px 14px">Catarina explica: ' + VIDEOS[p] + '</p></div>' +
+    '<b>Dúvidas comuns</b>' + faq + '</aside><section class="glass pad col" style="flex:999 1 520px;min-height:560px;gap:16px">' + corpo + rodape + '</section></div>';
+}
+
+function chips(chave, opcoes, unico) {
+  var sel = unico ? [perfilVal(chave, '')] : lista(chave);
+  return '<div class="row" style="gap:6px">' + opcoes.map(function (o) {
+    return '<button class="chip" data-acao="chip" data-chave="' + chave + '" data-unico="' + (unico ? 1 : 0) + '" data-v="' + esc(o) + '" aria-pressed="' + (sel.indexOf(o) >= 0) + '">' + esc(o) + '</button>';
+  }).join('') + '</div>';
+}
+ACOES.chip = function (b) {
+  var k = b.dataset.chave, v = b.dataset.v;
+  if (b.dataset.unico === '1') setP(k, v);
+  else { var l = lista(k).slice(); var i = l.indexOf(v); if (i >= 0) l.splice(i, 1); else l.push(v); setP(k, l); }
+  desenhar();
+};
+
+function stObjetivo() {
+  var pesos = perfilVal('pesos', { nat: 4, hum: 2, mat: 4, lin: 2, red: 2 });
+  var tom = perfilVal('tom', 'divertido');
+  return '<h2>Quem é você e aonde quer chegar?</h2>' +
+    '<label class="lb" style="max-width:360px">Como quer ser chamado<input class="in" data-campo="nome" value="' + esc(perfilVal('nome', '')) + '"></label>' +
+    '<div class="col"><b>Como o Código M fala com você?</b><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">' +
+    [['divertido', 'Divertido e irreverente', '"De novo errando sinal? Hoje a gente resolve isso."'], ['formal', 'Mais sério', '"Você errou 3 questões por sinal. Vamos revisar esse ponto."']].map(function (t) {
+      return '<button class="branco" style="text-align:left;border:2px solid ' + (tom === t[0] ? '#161A33' : '#E1E3EC') + '" data-acao="tom" data-v="' + t[0] + '" aria-pressed="' + (tom === t[0]) + '"><b>' + t[1] + '</b><br><span class="mini">' + t[2] + '</span></button>';
+    }).join('') + '</div></div>' +
+    '<div class="col"><b>Curso</b>' + chips('curso', OPC.cursos, true) +
+    (perfilVal('curso', '') === 'Ainda não sei' ? '<p class="branco" style="background:#FFF1B8"><b>Na dúvida, escolha o mais difícil.</b> Quem se prepara para o mais concorrido passa em qualquer outro. Dá para trocar depois.</p>' : '') + '</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><label class="lb">Universidade pretendida<input class="in" data-campo="universidade" value="' + esc(perfilVal('universidade', '')) + '"></label><label class="lb">Segunda opção<input class="in" data-campo="segundaOpcao" value="' + esc(perfilVal('segundaOpcao', '')) + '"></label></div>' +
+    '<div class="branco col"><b>Pesos da sua universidade <span class="mini">Viu algo errado? Ajuste aqui.</span></b>' +
+    AREAS_PESO.map(function (a) {
+      var v = Number(pesos[a[0]]) || 1;
+      return '<div style="display:grid;grid-template-columns:170px 1fr auto;gap:10px;align-items:center"><span style="font-weight:700">' + a[1] + '</span><div style="height:12px;border-radius:9px;background:#EEF0FA"><div style="height:100%;width:' + v * 20 + '%;background:' + a[2] + ';border-radius:9px"></div></div>' +
+        '<span class="row" style="gap:4px"><button class="bt peq" data-acao="peso" data-a="' + a[0] + '" data-d="-1" aria-label="Diminuir ' + a[1] + '">−</button><b>' + v + '</b><button class="bt peq esc" data-acao="peso" data-a="' + a[0] + '" data-d="1" aria-label="Aumentar ' + a[1] + '">+</button></span></div>';
+    }).join('') + '</div>';
+}
+ACOES.tom = function (b) { setP('tom', b.dataset.v); desenhar(); };
+ACOES.peso = function (b) {
+  var p = Object.assign({ nat: 4, hum: 2, mat: 4, lin: 2, red: 2 }, perfilVal('pesos', {}));
+  p[b.dataset.a] = Math.max(1, Math.min(5, (Number(p[b.dataset.a]) || 1) + Number(b.dataset.d)));
+  setP('pesos', p); desenhar();
+};
+document.addEventListener('input', function (e) {
+  var c = e.target.dataset && e.target.dataset.campo;
+  if (c) setP(c, e.target.value);
+});
+
+function stEstrelas() {
+  S.setup.est = S.setup.est || {};
+  var mats = S.boot.conteudo.materias;
+  var m = S.setup.matEst || mats[0].id;
+  var assuntos = S.boot.conteudo.assuntos.filter(function (a) { return a.materiaId === m; });
+  return '<h2>Quanto você sabe de cada assunto?</h2><p class="sub">Uma estrela = nunca vi. Cinco = domino. Vai rápido, sem pensar muito.</p>' +
+    '<div class="row" style="gap:6px">' + mats.map(function (x) {
+      var n = S.boot.conteudo.assuntos.filter(function (a) { return a.materiaId === x.id && S.setup.est[a.id]; }).length;
+      return '<button class="chip" data-acao="matEst" data-m="' + x.id + '" aria-pressed="' + (x.id === m) + '">' + esc(x.nome) + ' <span class="mini" style="color:inherit">' + n + '</span></button>';
+    }).join('') + '</div>' +
+    '<ul class="lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' + assuntos.map(function (a) {
+      var v = S.setup.est[a.id] || 0;
+      return '<li class="branco row" style="padding:4px 8px 4px 12px;justify-content:space-between"><span style="font-weight:700;font-size:14px">' + esc(a.nome) + '</span><span class="estrelas" role="radiogroup" aria-label="Quanto sei de ' + esc(a.nome) + '">' +
+        [1, 2, 3, 4, 5].map(function (n) { return '<button role="radio" aria-checked="' + (v === n) + '" aria-label="' + n + ' estrelas" data-acao="estrela" data-a="' + a.id + '" data-n="' + n + '" style="color:' + (n <= v ? '#E0A800' : '#C9CCDA') + ';font-size:22px">★</button>'; }).join('') + '</span></li>';
+    }).join('') + '</ul>';
+}
+ACOES.matEst = function (b) { S.setup.matEst = b.dataset.m; desenhar(); };
+ACOES.estrela = function (b) { S.setup.est[b.dataset.a] = Number(b.dataset.n); desenhar(); };
+
+/* Diagnóstico: cronometra cada questão e não deixa seguir sem a segurança marcada. */
+var Diag = {
+  iniciarRelogio: function () {
+    var d = S.setup.diag; if (!d || !d.q) return;
+    if (!d.t0) d.t0 = Date.now();
+    clearInterval(Diag._i);
+    Diag._i = setInterval(function () {
+      var el = $('#diagTempo'); if (!el || !S.setup.diag || !S.setup.diag.q) { clearInterval(Diag._i); return; }
+      var s = Math.floor((Date.now() - S.setup.diag.t0) / 1000);
+      el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) + ' de ' + Math.floor(S.setup.diag.q.alvo / 60) + ':' + ('0' + S.setup.diag.q.alvo % 60).slice(-2);
+      var barra = $('#diagBarra'); if (barra) { var f = Math.min(1, s / S.setup.diag.q.alvo); barra.style.width = (f * 100) + '%'; barra.style.background = f < 1 ? '#4D8DFF' : '#FF5A5F'; }
+    }, 500);
+  }
+};
+function stDiagnostico() {
+  var d = S.setup.diag;
+  if (!d) {
+    api('diagnosticoQuestoes').then(function (r) {
+      var faltam = r.questoes.filter(function (q) { return r.feitas.indexOf(q.id) < 0; });
+      S.setup.diag = { todas: r.questoes, fila: faltam, q: faltam[0] || null, resp: null, conf: null, t0: 0 };
+      desenhar();
+    });
+    return '<p class="carregando">Preparando o simulado…</p>';
+  }
+  if (d.resultado) {
+    var r = d.resultado;
+    return '<h2>Diagnóstico concluído</h2>' + (r.valido ? '<p class="sub">Cruzei suas estrelas com as respostas. Veja o seu plano no próximo passo.</p>' : '<div class="coach"><span class="m">M</span><p>' + esc(r.mensagem) + '</p></div>') +
+      '<div class="row" style="justify-content:space-between;margin-top:auto"><button class="bt" data-acao="refazerDiag">Refazer com calma</button><button class="bt esc" data-acao="avancarPasso">Continuar</button></div>';
+  }
+  if (!d.q) {
+    return '<h2>Você respondeu todas as questões</h2><button class="bt esc" data-acao="finalizarDiag">Ver o resultado</button>';
+  }
+  var total = d.todas.length, feita = total - d.fila.length + 1;
+  var CONF = [['seguranca', 'Respondi com segurança'], ['duvida', 'Respondi com dúvida'], ['chute', 'Chutei com um norte'], ['naosei', 'Não sei mesmo']];
+  var pode = d.conf && (d.resp !== null || d.conf === 'naosei');
+  return '<div class="row" style="justify-content:space-between"><h2>Simulado diagnóstico</h2><b>Questão ' + feita + ' de ' + total + ' · ' + (d.q.tipo === 'enem' ? 'estilo ENEM' : d.q.tipo === 'vf' ? 'verdadeiro ou falso' : 'questão direta') + '</b></div>' +
+    '<p class="mini">Ele mede três coisas: se você sabe o conceito, se consegue pensar com ele e quanto tempo leva.</p>' +
+    '<div class="row"><div style="flex:1;height:10px;border-radius:9px;background:rgba(22,26,51,.1);overflow:hidden"><div id="diagBarra" style="height:100%;width:0;background:#4D8DFF"></div></div><b id="diagTempo">0:00</b></div>' +
+    '<div class="row" style="align-items:flex-start;gap:14px"><div class="branco col" style="flex:2 1 360px"><p style="font-size:17px;font-weight:600">' + esc(d.q.texto) + '</p>' +
+    d.q.alternativas.map(function (a, i) { return '<button class="alt" data-acao="diagAlt" data-i="' + i + '" aria-pressed="' + (d.resp === i) + '"><b>' + 'ABCDE'[i] + ')</b> ' + esc(a) + '</button>'; }).join('') + '</div>' +
+    '<div class="branco col" style="flex:1 1 220px"><b>Como você respondeu?</b>' + CONF.map(function (c) { return '<button class="alt" data-acao="diagConf" data-v="' + c[0] + '" aria-pressed="' + (d.conf === c[0]) + '">' + c[1] + '</button>'; }).join('') +
+    '<p class="mini">Seja sincero: acerto no chute não conta como sabido.</p><button class="bt esc" data-acao="diagProx" ' + (pode ? '' : 'disabled') + '>Próxima questão</button>' +
+    (pode ? '' : '<p class="mini">Marque a alternativa e como você respondeu para seguir.</p>') + '</div></div>';
+}
+ACOES.diagAlt = function (b) { S.setup.diag.resp = Number(b.dataset.i); desenhar(); };
+ACOES.diagConf = function (b) { S.setup.diag.conf = b.dataset.v; desenhar(); };
+ACOES.diagProx = function () {
+  var d = S.setup.diag;
+  if (!d.conf) { avisar('Diga como você respondeu antes de seguir.'); return; }
+  var seg = Math.round((Date.now() - d.t0) / 1000);
+  api('responderDiagnostico', { questaoId: d.q.id, resposta: d.resp, confianca: d.conf, segundos: seg }).then(function () {
+    d.fila.shift(); d.q = d.fila[0] || null; d.resp = null; d.conf = null; d.t0 = 0; desenhar();
+  });
+};
+ACOES.finalizarDiag = function () { api('finalizarDiagnostico').then(function (r) { S.setup.diag.resultado = r; S.setup.achados = r.achados; desenhar(); }); };
+ACOES.refazerDiag = function () { avisar('Para refazer, a equipe zera o seu diagnóstico. Por enquanto, siga com as estrelas.'); };
+
+function stComoEstuda() {
+  var cursinho = lista('aulas').indexOf('Cursinho online') >= 0;
+  return '<h2>Como você estuda hoje?</h2><p class="sub">Marque tudo o que vale para você. Eu indico aulas e questões de onde você já tem acesso.</p>' +
+    '<div class="col"><b>Aulas</b>' + chips('aulas', OPC.aulas) + (cursinho ? '<div class="branco col"><b class="mini" style="color:inherit">Quais cursinhos online? Já deixo os links de cada assunto prontos.</b>' + chips('cursinhos', S.boot.conteudo.cursinhos.concat(['Outro'])) + '</div>' : '') + '</div>' +
+    '<div class="col"><b>Questões</b>' + chips('questoes', OPC.questoes) + '</div>' +
+    '<div class="col"><b>Como faço revisões hoje</b>' + chips('revisoes', OPC.revisoes) + '</div>' +
+    '<div class="col"><b>Onde registro meus erros hoje</b>' + chips('registroErros', OPC.registroErros) + '</div>' +
+    '<div class="col"><b>Como anoto as aulas</b>' + chips('anotacoes', OPC.anotacoes) + '</div>';
+}
+
+function stLugar() {
+  var modo = perfilVal('modoTempo', 'dia');
+  var horas = perfilVal('horasDia', { 0: 2, 1: 3, 2: 3, 3: 3, 4: 3, 5: 2, 6: 4 });
+  return '<h2>Seu setup, seus lugares e seu tempo</h2><p class="sub">Muita gente tem tudo em casa e só o notebook no cursinho. Me conta os dois cenários.</p>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">' +
+    [['cenario1', 'Cenário 1: em casa'], ['cenario2', 'Cenário 2: no cursinho ou na rua']].map(function (c) {
+      return '<div class="branco col"><b>' + c[1] + '</b>' + chips(c[0], OPC.equipamentos) + '<span class="mini">Onde</span>' + chips(c[0] + 'Lugar', OPC.lugares) + '</div>';
+    }).join('') + '</div>' +
+    '<div class="branco col"><div class="row" style="justify-content:space-between"><b>Quanto tempo você tem para estudar?</b><div class="row" role="radiogroup" style="gap:4px">' +
+    [['dia', 'Por dia da semana'], ['semana', 'Total na semana']].map(function (m) { return '<button class="chip" role="radio" aria-checked="' + (modo === m[0]) + '" data-acao="modoTempo" data-v="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div></div>' +
+    (modo === 'dia' ? '<div class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr))">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+      return '<label class="lb" style="text-align:center">' + DIAS[d] + '<input class="in" type="number" min="0" max="16" step="0.5" data-hora="' + d + '" value="' + esc(horas[d] == null ? '' : horas[d]) + '" style="text-align:center"></label>';
+    }).join('') + '</div><p class="mini">Em horas. Ex.: 2.5 = duas horas e meia.</p>' : '<label class="lb" style="max-width:200px">Horas na semana<input class="in" type="number" min="1" data-campo="horasSemana" value="' + esc(perfilVal('horasSemana', 20)) + '"></label>') + '</div>';
+}
+ACOES.modoTempo = function (b) { setP('modoTempo', b.dataset.v); desenhar(); };
+document.addEventListener('change', function (e) {
+  if (e.target.dataset && e.target.dataset.hora !== undefined) {
+    var h = Object.assign({}, perfilVal('horasDia', { 0: 2, 1: 3, 2: 3, 3: 3, 4: 3, 5: 2, 6: 4 }));
+    h[e.target.dataset.hora] = Number(e.target.value) || 0; setP('horasDia', h);
+  }
+});
+
+function stPlano() {
+  var ach = S.setup.achados || [];
+  var TAG = { atingida: ['Meta atingida', '#C7F5DD', '★'], parcial: ['Meta parcialmente atingida', '#FFF1B8', '✦'], ainda: ['Meta ainda não atingida', '#FFD9DA', '♡'] };
+  return '<h2>Seu plano está pronto' + (perfilVal('nome', '') ? ', ' + esc(perfilVal('nome', '')) : '') + '</h2><p class="sub">Cruzei suas estrelas com o simulado. Onde as duas coisas não batem é onde vale caprichar.</p>' +
+    (ach.length ? '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' + ach.map(function (a) {
+      var t = TAG[a.meta] || TAG.ainda;
+      return '<div class="branco col"><span class="tag" style="background:' + t[1] + ';align-self:flex-start;font-size:13.5px;padding:4px 12px"><span style="background:#fff;border-radius:50%;width:20px;height:20px;display:grid;place-items:center">' + t[2] + '</span>' + t[0] + '</span><h3>' + esc(a.assunto) + '</h3><p class="mini">' + esc(a.cruzou) + '</p><b>' + esc(a.plano) + '</b></div>';
+    }).join('') + '</div>' : '<p class="coach"><span class="m">M</span>Sem diagnóstico válido, o plano usa as suas estrelas. Você pode refazer o diagnóstico depois.</p>');
+}
+
+function salvarPasso() {
+  var d = Object.assign({}, S.setup.d || {});
+  d.passoSetup = S.setup.passo;
+  var tarefas = [api('salvarPerfil', d)];
+  if (S.setup.est && Object.keys(S.setup.est).length) tarefas.push(api('salvarEstrelas', { estrelas: S.setup.est }));
+  return Promise.all(tarefas).then(function (r) { S.boot.perfil = r[0]; S.setup.d = {}; });
+}
+ACOES.irPasso = function (b) { salvarPasso().then(function () { S.setup.passo = Number(b.dataset.i); desenhar(); }); };
+ACOES.voltarPasso = function () { salvarPasso().then(function () { S.setup.passo = Math.max(0, S.setup.passo - 1); desenhar(); }); };
+ACOES.avancarPasso = function () {
+  if (S.setup.passo === 5) { salvarPasso().then(function () { return api('concluirSetup'); }).then(function (boot) { S.boot = boot; ir('inicio'); }); return; }
+  salvarPasso().then(function () { S.setup.passo++; desenhar(); });
+};
+</script>
+
+<script>
+/* ---------- Início: o dia primeiro e maior; depois o plano do dia; a semana embaixo ---------- */
+var TIPO = { base: 'Construção de base', fixacao: 'Fixação', retomada: 'Retomada', simulado: 'Simulado aberto', extra: 'Extra', flashcards: 'Flashcards', questoes: 'Questões' };
+var DIAS_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+function vInicio() {
+  var p = S.boot.perfil || {};
+  var h = S.hoje, sem = S.semana;
+  var pct = h.resumo.total ? Math.round(h.resumo.feitos / h.resumo.total * 100) : 0;
+  var nomeDia = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][new Date(h.data + 'T12:00').getDay()];
+  var hero = '<div class="hero"><section class="glass principal col"><p class="mini" style="font-weight:700">' + esc(p.curso || 'Seu curso') + (p.universidade ? ' na ' + esc(p.universidade) : '') + '</p>' +
+    '<h1>Hackeando a sua aprovação</h1><p class="sub">Hoje, ' + nomeDia + ': ' + h.resumo.feitos + ' de ' + h.resumo.total + ' feitos, uns ' + h.resumo.minutos + ' minutos no total.</p>' +
+    '<div style="height:12px;border-radius:9px;background:rgba(22,26,51,.1);overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#4D8DFF,#3DD68C)"></div></div></section>' +
+    '<section class="glass registro col">' + vRegistroRapido() + '</section></div>';
+
+  var itens = h.itens.map(function (it) {
+    var m = materia(it.materiaId);
+    return '<li class="passo-item' + (it.feito ? ' feito' : '') + '"><span class="barra" style="background:' + m.cor + '"></span>' +
+      '<button class="check" data-acao="marcar" data-id="' + it.itemId + '" data-feito="' + (it.feito ? 0 : 1) + '" aria-pressed="' + it.feito + '" aria-label="Marcar ' + esc(it.titulo) + ' como feito"><span style="color:#fff;font-weight:800">' + (it.feito ? '✓' : '') + '</span></button>' +
+      '<div style="flex:1;min-width:0"><p style="font-weight:800;font-size:16px">' + esc(it.titulo) + '</p><p class="mini">' + esc(TIPO[it.tipo] || it.tipo) + ' · ' + esc(it.detalhe) + '</p></div>' +
+      '<span class="tag" style="background:#EEF0FA">' + it.minutos + ' min</span>' +
+      (it.assuntoId ? '<button class="bt esc" data-ir="assunto" data-id="' + it.assuntoId + '">' + (it.feito ? 'Abrir' : 'Começar') + '</button>' : '') + '</li>';
+  }).join('');
+  var vazio = '<div class="coach"><span class="m">M</span><p>Nada planejado para hoje. Use o <b>+</b> para colocar o que quiser, ou monte seu cronograma em Minha área.</p></div>';
+  var hoje = '<section class="glass pad col"><div class="row" style="justify-content:space-between"><h2>O que fazer hoje</h2><button class="bt esc" data-acao="abrirMais" aria-expanded="' + !!S.ui.mais + '">+ Adicionar ao meu dia</button></div>' +
+    (S.ui.mais ? vAdicionar() : '') + (h.itens.length ? '<ol class="lista">' + itens + '</ol>' : vazio) + '</section>';
+
+  var blocos = {};
+  h.itens.forEach(function (it) { var k = it.materiaId || 'extra'; (blocos[k] = blocos[k] || []).push(it); });
+  var plano = '<section class="glass pad col"><h2>Meu planejamento do dia</h2><p class="mini">Cada bloco de matéria: aprender um assunto novo, fixar, retomar assuntos antigos e, quando já der, um simulado aberto com tudo o que você viu.</p>' +
+    Object.keys(blocos).map(function (k) {
+      var m = materia(k), l = blocos[k];
+      var min = l.reduce(function (s, i) { return s + i.minutos; }, 0);
+      return '<div class="branco row"><span style="width:12px;height:40px;border-radius:6px;background:' + m.cor + '"></span><div style="flex:1"><b>' + esc(m.nome || 'Extras') + '</b><p class="mini">' + l.map(function (i) { return (TIPO[i.tipo] || i.tipo) + (i.assuntoId ? ' de ' + i.titulo : ''); }).join(', ') + '</p></div><span class="tag" style="background:#EEF0FA">' + min + ' min</span></div>';
+    }).join('') + '</section>';
+
+  var semana = '<section class="glass pad col"><div class="row" style="justify-content:space-between"><h2>Sua semana</h2><button class="bt peq" data-ir="area">Editar cronograma</button></div><div class="semana">' +
+    sem.dias.map(function (d) {
+      return '<div class="dia' + (d.data === sem.hoje ? ' hoje' : '') + '"><b class="mini" style="color:#161A33">' + DIAS_CURTO[d.dia] + ' ' + d.data.slice(8) + '</b>' +
+        d.blocos.map(function (b) { var m = materia(b.materiaId); return '<span class="bloco" style="background:' + m.cor + '">' + esc(m.nome) + ' · ' + b.minutos + '</span>'; }).join('') +
+        (d.total ? '<span class="mini">' + d.feitos + '/' + d.total + ' feitos</span>' : '') + '</div>';
+    }).join('') + '</div></section>';
+  return hero + hoje + plano + semana;
+}
+
+function vRegistroRapido() {
+  var r = S.ui.reg || { f: 0, a: 0, assunto: '' };
+  S.ui.reg = r;
+  var opcoes = S.boot.conteudo.assuntos.map(function (a) { return '<option value="' + a.id + '"' + (r.assunto === a.id ? ' selected' : '') + '>' + esc(materia(a.materiaId).nome + ': ' + a.nome) + '</option>'; }).join('');
+  return '<h3>Registrar questões</h3><p class="mini">Fez questões em qualquer lugar? Conte aqui. É assim que eu sei o que você está treinando.</p>' +
+    '<select class="in" data-reg="assunto" aria-label="Assunto"><option value="">Escolha o assunto</option>' + opcoes + '</select>' +
+    '<div class="row" style="justify-content:space-between">' + [['f', 'Fiz'], ['a', 'Acertei']].map(function (c) {
+      return '<span class="row" style="gap:6px"><span class="mini">' + c[1] + '</span><button class="bt peq" data-acao="regMenos" data-c="' + c[0] + '" aria-label="Menos">−</button><b style="font-size:22px;min-width:26px;text-align:center">' + r[c[0]] + '</b><button class="bt peq esc" data-acao="regMais" data-c="' + c[0] + '" aria-label="Mais">+</button></span>';
+    }).join('') + '</div><button class="bt esc" data-acao="regSalvar">Registrar ' + r.f + ' questões</button>';
+}
+document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.reg) S.ui.reg.assunto = e.target.value; });
+ACOES.regMais = function (b) { var r = S.ui.reg; r[b.dataset.c]++; if (r.a > r.f) r.f = r.a; desenhar(); };
+ACOES.regMenos = function (b) { var r = S.ui.reg; r[b.dataset.c] = Math.max(0, r[b.dataset.c] - 1); if (r.a > r.f) r.a = r.f; desenhar(); };
+ACOES.regSalvar = function () {
+  var r = S.ui.reg;
+  if (!r.assunto) { avisar('Escolha o assunto.'); return; }
+  if (!r.f) { avisar('Coloque quantas questões você fez.'); return; }
+  api('registrarQuestoes', { assuntoId: r.assunto, tipo: 'livre', feitas: r.f, acertos: r.a }).then(function () { avisar('Registrei ' + r.f + ' questões de ' + assuntoNome(r.assunto) + '.'); S.ui.reg = { f: 0, a: 0, assunto: r.assunto }; desenhar(); });
+};
+
+function vAdicionar() {
+  var opcoes = S.boot.conteudo.assuntos.map(function (a) { return '<option value="' + a.id + '">' + esc(materia(a.materiaId).nome + ': ' + a.nome) + '</option>'; }).join('');
+  return '<div class="branco grid" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end">' +
+    '<label class="lb">Assunto<select class="in" id="addAssunto"><option value="">Sem assunto</option>' + opcoes + '</select></label>' +
+    '<label class="lb">O quê<select class="in" id="addTipo"><option value="questoes">Mais questões</option><option value="retomada">Retomada</option><option value="flashcards">Flashcards</option><option value="base">Revisão de base</option><option value="extra">Outra coisa</option></select></label>' +
+    '<label class="lb">Minutos<input class="in" id="addMin" type="number" value="20" min="5"></label><button class="bt esc" data-acao="adicionar">Adicionar</button></div>';
+}
+ACOES.abrirMais = function () { S.ui.mais = !S.ui.mais; desenhar(); };
+ACOES.adicionar = function () {
+  var assunto = $('#addAssunto').value, tipo = $('#addTipo').value;
+  api('adicionarItem', { assuntoId: assunto, tipo: tipo, minutos: Number($('#addMin').value) || 20, titulo: assunto ? '' : TIPO[tipo], detalhe: TIPO[tipo] + ' que você colocou' }).then(function (h) { S.hoje = h; S.ui.mais = false; desenhar(); });
+};
+ACOES.marcar = function (b) {
+  api('marcarItem', { itemId: b.dataset.id, feito: b.dataset.feito === '1' }).then(function (h) {
+    if (h) { S.hoje = h; if (S.tela === 'assunto' && S.assunto) S.assunto.hoje = h.itens; }
+    desenhar();
+  });
+};
+</script>
+
+<script>
+/* ---------- Página do assunto ---------- */
+var TIPOS_NOTA = [['conceito', 'Conceito novo'], ['interessante', 'Achei interessante'], ['curiosidade', 'Dúvida minha ou curiosidade']];
+var STATUS_DUVIDA = { aberta: ['Em aberto', '#FFE7C2'], sanada: ['Sanada', '#C7F5DD'], aprofundar: ['Aprofundar', '#D6E2FF'], guardada: ['Guardada', '#EEF0FA'] };
+var TIPOS_MAT = [['aula', 'Aula'], ['questoes', 'Questões'], ['resumo', 'Resumo'], ['outro', 'Outro']];
+
+function lerArquivo(file) {
+  return new Promise(function (ok, falha) {
+    var r = new FileReader();
+    r.onload = function () { ok({ nome: file.name, mime: file.type || 'application/octet-stream', base64: String(r.result).split(',')[1] }); };
+    r.onerror = falha; r.readAsDataURL(file);
+  });
+}
+
+function embedUrl(url) {
+  var m = String(url).match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]{6,})/);
+  if (m) return 'https://www.youtube.com/embed/' + m[1];
+  var d = String(url).match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if (d) return 'https://drive.google.com/file/d/' + d[1] + '/preview';
+  return '';
+}
+
+function sparkline(pontos, cor) {
+  if (!pontos || pontos.length < 2) return '';
+  var w = 110, h = 40, n = pontos.length;
+  var pts = pontos.map(function (v, i) { return (4 + i * (w - 8) / (n - 1)).toFixed(1) + ',' + (h - 4 - v / 100 * (h - 8)).toFixed(1); }).join(' ');
+  return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" stroke="' + cor + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function info(chave, texto) {
+  var aberto = S.ui.info === chave;
+  return '<button class="ib" data-acao="info" data-k="' + chave + '" aria-expanded="' + aberto + '" aria-label="Por que isso importa?">i</button>' +
+    (aberto ? '<div class="pop" style="flex-basis:100%">' + texto + ' <a href="#" data-ir="area">Ver o vídeo que explica</a></div>' : '');
+}
+ACOES.info = function (b) { S.ui.info = S.ui.info === b.dataset.k ? null : b.dataset.k; desenhar(); };
+
+function vAssunto() {
+  var d = S.assunto, a = d.assunto, e = d.estado, m = a.materia;
+  var ev = d.evolucao;
+  var corEv = !ev ? '#4D8DFF' : ev.tendencia === 'caindo' ? '#FF5A5F' : ev.tendencia === 'subindo' ? '#2BB673' : '#4D8DFF';
+  var TAGS = { emDia: '#C7F5DD', atrasado: '#FFE7C2', naoVistoAlta: '#FF9A9D', naoVistoBaixa: '#E1E3EC' };
+  var baseLabel = e.baseStatus === 'assistida' ? '<span class="tag" style="background:#C7F5DD">✓ Aula assistida</span>' : e.baseStatus === 'sem_aula' ? '<span class="tag" style="background:#D6E2FF">✓ Fechei sem aula</span>' : '<span class="tag" style="background:#FFE7C2">Base a fazer</span>';
+
+  var cab = '<section class="glass pad col" style="border-top:10px solid ' + m.cor + '">' +
+    '<p class="mini" style="font-weight:700"><a href="#" data-ir="materias" style="color:inherit">' + esc(m.nome) + '</a>, ' + esc(a.grupo) + '</p>' +
+    '<div class="row"><h1>' + esc(a.nome) + '</h1><span class="tag" style="background:#FFD43B">' + estrelasTxt(a.estrelas) + ' no ENEM</span><span class="tag" style="background:' + (TAGS[d.tag.id] || '#EEF0FA') + '">' + esc(d.tag.texto) + '</span>' + baseLabel + '</div>' +
+    (ev ? '<div class="row"><div class="evol"><span class="emoji" aria-hidden="true">' + ev.emoji + '</span>' + sparkline(ev.pontos, corEv) +
+      '<div><p class="mini" style="font-weight:700">Sua evolução</p><p style="font:800 22px Bricolage Grotesque,sans-serif;color:' + corEv + '">' + ev.inicio + '% → ' + ev.agora + '%</p><p class="mini">' + esc(ev.frase) + '</p></div></div>' +
+      '<div class="evol col" style="gap:0"><span class="mini">Questões feitas</span><b style="font-size:22px">' + ev.feitas + '</b></div><div class="evol col" style="gap:0"><span class="mini">Acerto total</span><b style="font-size:22px">' + ev.acertoTotal + '%</b></div><div class="evol col" style="gap:0"><span class="mini">Revisões</span><b style="font-size:22px">' + e.revisoes + '</b></div></div>'
+      : '<p class="mini">Ainda sem questões registradas aqui. Quando registrar, eu mostro sua evolução.</p>') +
+    (d.coach ? '<div class="coach"><span class="m">M</span><p>' + esc(d.coach) + '</p></div>' : '') + '</section>';
+
+  var trilha = '<aside class="glass pad col trilha"><h3>Seu dia</h3><p class="mini">Vá clicando no próximo, sem voltar ao início.</p>' +
+    (d.hoje.length ? d.hoje.map(function (it) {
+      var atual = it.assuntoId === a.id;
+      return '<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="check" style="width:26px;height:26px" data-acao="marcar" data-id="' + it.itemId + '" data-feito="' + (it.feito ? 0 : 1) + '" aria-pressed="' + it.feito + '" aria-label="Marcar como feito"><span style="color:#fff;font-size:12px">' + (it.feito ? '✓' : '') + '</span></button>' +
+        '<button class="' + (atual ? 'atual' : '') + '" ' + (it.assuntoId ? (atual ? 'data-acao="rolar" data-sec="' + it.tipo + '"' : 'data-ir="assunto" data-id="' + it.assuntoId + '"') : 'data-ir="inicio"') + '><span style="width:8px;height:26px;border-radius:4px;background:' + materia(it.materiaId).cor + '"></span><span style="flex:1;line-height:1.2">' + esc(it.titulo) + '<br><span class="mini">' + esc(TIPO[it.tipo] || it.tipo) + ' · ' + it.minutos + ' min</span></span></button></div>';
+    }).join('') : '<p class="mini">Nada planejado hoje.</p>') + '</aside>';
+
+  var centro = '<main class="col" style="gap:16px">' + secPerguntas(d) + secBase(d) + secFixacao(d) + secRetomada(d) + '</main>';
+  var lado = '<aside class="col">' + secMateriais(d) + secRapidos(d) + secPrereq(d) + '</aside>';
+  var festa = S.ui.festa ? '<div class="festa" role="dialog" aria-modal="true" aria-label="Sessão concluída"><div class="caixa"><span style="font-size:44px">🎉</span><h2>Você anotou ' + S.ui.festa + ' curiosidade' + (S.ui.festa > 1 ? 's' : '') + '!</h2><p>' + esc(frase('festaCuriosidade', 'As melhores dúvidas são as que nascem da sua curiosidade. Quando você vai atrás da resposta, aprende muito mais sobre o assunto. Não deixa ela para depois!', 'Dúvidas de curiosidade rendem muito aprendizado. Vale pesquisar a resposta.')) + '</p><button class="bt esc" data-acao="fecharFesta">Bora atrás dela</button></div></div>' : '';
+  return cab + '<div class="assunto-layout">' + trilha + centro + lado + '</div>' + festa;
+}
+ACOES.rolar = function (b) {
+  var mapa = { base: 'sec-base', fixacao: 'sec-fixacao', retomada: 'sec-retomada' };
+  var el = document.getElementById(mapa[b.dataset.sec] || 'sec-base'); if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
+
+function secPerguntas(d) {
+  var a = d.assunto; if (!a.perguntas.length) return '';
+  var liberado = !!d.estado.baseStatus;
+  S.ui.ver = S.ui.ver || {};
+  return '<section class="glass pad col" style="gap:8px"><div class="row"><h3 style="flex:1">O que você precisa saber ao sair da aula</h3>' + info('perg', 'Ler as perguntas antes da aula mostra o que procurar. Responder de memória depois é prática de recuperação (Roediger e Karpicke, 2006).') + '</div>' +
+    (liberado ? '' : '<p class="mini">Leia antes de assistir. As respostas aparecem quando você marcar a base como feita.</p>') +
+    '<ul class="lista" style="gap:4px">' + a.perguntas.map(function (p) {
+      var r = d.perguntasRespondidas[p.pergunta];
+      var aberta = liberado && S.ui.ver[p.i];
+      return '<li class="branco" style="padding:8px 12px"><div class="row" style="gap:8px"><span class="tag" style="background:' + (p.nivel === 'Base' ? '#C7F5DD' : '#FFF1B8') + '">' + p.nivel + '</span><span style="flex:1 1 200px;font-weight:700;font-size:14px">' + esc(p.pergunta) + '</span>' +
+        (liberado ? '<button class="bt peq" data-acao="verResp" data-i="' + p.i + '">' + (aberta ? 'Esconder' : 'Ver resposta') + '</button><button class="bt peq" style="background:' + (r === 'soube' ? '#3DD68C' : '#EEF0FA') + '" data-acao="pergunta" data-i="' + p.i + '" data-s="1">Soube</button><button class="bt peq" style="background:' + (r === 'naoSoube' ? '#FF9A9D' : '#EEF0FA') + '" data-acao="pergunta" data-i="' + p.i + '" data-s="0">Não soube</button>' : '<span class="mini">🔒</span>') + '</div>' +
+        (aberta ? '<p class="mini" style="margin-top:6px;color:#161A33">' + esc(p.resposta) + '</p>' : '') + '</li>';
+    }).join('') + '</ul><p class="mini">Cada resposta conta como questão feita e vira flashcard.</p></section>';
+}
+ACOES.verResp = function (b) { S.ui.ver[b.dataset.i] = !S.ui.ver[b.dataset.i]; desenhar(); };
+ACOES.pergunta = function (b) { api('responderPergunta', { assuntoId: S.assunto.assunto.id, i: Number(b.dataset.i), soube: b.dataset.s === '1' }).then(function (r) { S.assunto = r; desenhar(); }); };
+
+function secBase(d) {
+  var a = d.assunto, e = d.estado;
+  var aulas = d.materiais.filter(function (m) { return m.tipo === 'aula'; });
+  var sel = aulas.filter(function (m) { return m.id === S.ui.aulaId; })[0] || aulas[0];
+  var tam = S.ui.tam || 'Lateral';
+  var flex = tam === 'Grande' ? '3 1 560px' : tam === 'Pequena' ? '1 1 280px' : '2 1 400px';
+  var emb = sel ? embedUrl(sel.url) : '';
+  var aula = '<div class="col" style="flex:' + flex + ';min-width:260px">' +
+    (aulas.length > 1 ? '<div class="row" style="gap:6px">' + aulas.map(function (m) { return '<button class="chip" data-acao="escolherAula" data-id="' + m.id + '" aria-pressed="' + (sel && m.id === sel.id) + '">' + esc(m.nome) + '</button>'; }).join('') + '</div>' : '') +
+    (sel ? '<div class="aula"><div class="row" style="padding:8px 10px;color:#fff"><b style="flex:1;font-size:13.5px">' + esc(sel.nome) + '</b>' + ['Pequena', 'Lateral', 'Grande'].map(function (t) { return '<button class="bt peq" style="min-height:28px;background:' + (t === tam ? '#fff' : 'rgba(255,255,255,.15)') + ';color:' + (t === tam ? '#161A33' : '#fff') + '" data-acao="tamAula" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>' +
+      (emb ? '<iframe src="' + esc(emb) + '" title="' + esc(sel.nome) + '" allow="fullscreen; picture-in-picture" allowfullscreen></iframe>' : '<div style="padding:24px;color:#fff;text-align:center" class="col"><p>Esta plataforma não deixa abrir aqui dentro.</p><button class="bt" data-acao="janelaAula" data-url="' + esc(sel.url) + '">Abrir em janela ao lado</button></div>') + '</div>'
+      : '<div class="branco col"><b>Sem aula salva para este assunto.</b><p class="mini">Use o + em "Materiais deste assunto" para colar o link da aula do seu cursinho ou do YouTube. Ela abre aqui, ao lado das suas dúvidas.</p></div>') +
+    (a.exemplo ? '<div class="branco col"><b>Exemplo para fixar a ideia</b><p>' + esc(a.exemplo) + '</p></div>' : '') + '</div>';
+
+  var n = S.ui.nota || { tipo: 'curiosidade', duvida: '', tentativa: '', resposta: '', print: '' };
+  S.ui.nota = n;
+  var notas = '<div class="branco col" style="flex:1 1 300px;min-width:260px"><div class="row"><h3 style="flex:1">Anotar enquanto assiste</h3>' + info('duv', 'Escrever a pergunta e tentar responder antes de ver a resposta é autoexplicação e prática de recuperação, técnicas com boa evidência para lembrar mais (Dunlosky e colegas, 2013).') + '</div>' +
+    '<div class="row" style="gap:6px" role="radiogroup" aria-label="Por que você anotou">' + TIPOS_NOTA.map(function (t) { return '<button class="chip" role="radio" aria-checked="' + (n.tipo === t[0]) + '" data-acao="tipoNota" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<label class="lb">Dúvida<input class="in" data-nota="duvida" value="' + esc(n.duvida) + '" placeholder="Ex.: por que o b é onde corta o eixo y?"></label>' +
+    '<div class="colar" tabindex="0" data-colar="nota" aria-label="Cole um print aqui">' + (n.print ? '<img src="' + esc(n.print) + '" alt="Print colado">' : 'Clique aqui e cole um print (Ctrl+V)') + '</div>' +
+    '<label class="lb">Minha tentativa<input class="in" data-nota="tentativa" value="' + esc(n.tentativa) + '"></label>' +
+    '<label class="lb">Resposta já checada<input class="in" data-nota="resposta" value="' + esc(n.resposta) + '" placeholder="Deixe vazio se ainda não sabe"></label>' +
+    '<div class="row" style="gap:6px"><button class="bt esc" style="flex:1" data-acao="salvarNota" data-s="guardada">Guardar</button><button class="bt ok" style="flex:1" data-acao="salvarNota" data-s="sanada">Guardar sanada</button><button class="bt" style="flex:1;background:#D6E2FF" data-acao="salvarNota" data-s="aprofundar">Guardar para aprofundar</button></div>' +
+    '<p class="mini">Sem resposta checada, ela fica "em aberto" e volta para você.</p>' +
+    '<ul class="lista" style="max-height:260px;overflow:auto">' + d.duvidas.map(function (x) {
+      var st = STATUS_DUVIDA[x.status] || STATUS_DUVIDA.guardada; var t = TIPOS_NOTA.filter(function (y) { return y[0] === x.tipo; })[0];
+      return '<li style="background:#F5F6FB;border-radius:12px;padding:8px 10px"><span class="tag" style="background:' + st[1] + '">' + st[0] + '</span> <span class="mini">' + (t ? t[1] : '') + '</span><p style="font-weight:700;font-size:14px">' + esc(x.duvida) + '</p>' + (x.printUrl ? '<a class="mini" href="' + esc(x.printUrl) + '" target="_blank" rel="noopener">ver print</a>' : '') + '</li>';
+    }).join('') + '</ul></div>';
+
+  return '<section class="glass pad col" id="sec-base"><div class="row" style="justify-content:space-between"><div><div class="row"><h2>Construção de base</h2>' +
+    (e.baseStatus === 'assistida' ? '<span class="tag" style="background:#C7F5DD">✓ Aula assistida</span>' : e.baseStatus === 'sem_aula' ? '<span class="tag" style="background:#D6E2FF">✓ Fechei sem aula</span>' : '') + '</div>' +
+    '<p class="sub">Entenda o assunto com uma aula, leitura ou resumo e anote perguntas enquanto aprende. Para você: ' + (d.baseMinutos || 20) + ' min.</p></div>' +
+    '<div class="row" style="gap:6px"><button class="bt ' + (e.baseStatus === 'assistida' ? 'ok' : 'esc') + '" data-acao="base" data-s="assistida">✓ Aula assistida</button><button class="bt" style="background:' + (e.baseStatus === 'sem_aula' ? '#D6E2FF' : '#fff') + '" data-acao="base" data-s="sem_aula">Fechei sem aula</button></div></div>' +
+    '<div class="row" style="align-items:flex-start;gap:12px">' + aula + notas + '</div></section>';
+}
+ACOES.escolherAula = function (b) { S.ui.aulaId = b.dataset.id; desenhar(); };
+ACOES.tamAula = function (b) { S.ui.tam = b.dataset.t; desenhar(); };
+ACOES.janelaAula = function (b) {
+  var w = Math.round(screen.availWidth * 0.6);
+  window.open(b.dataset.url, 'aulaCodigoM', 'width=' + w + ',height=' + screen.availHeight + ',left=0,top=0');
+};
+ACOES.tipoNota = function (b) { S.ui.nota.tipo = b.dataset.v; desenhar(); };
+document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.nota; if (k) S.ui.nota[k] = e.target.value; });
+ACOES.salvarNota = function (b) {
+  var n = S.ui.nota;
+  if (!n.duvida.trim() && !n.printUrl) { avisar('Escreva a dúvida ou cole um print.'); return; }
+  api('salvarDuvida', { assuntoId: S.assunto.assunto.id, tipo: n.tipo, duvida: n.duvida, tentativa: n.tentativa, resposta: n.resposta, status: b.dataset.s, printUrl: n.printUrl || '' }).then(function (r) {
+    if (n.tipo === 'curiosidade') S.ui.curiosidades = (S.ui.curiosidades || 0) + 1;
+    S.assunto = r; S.ui.nota = { tipo: n.tipo, duvida: '', tentativa: '', resposta: '', print: '' }; desenhar();
+    var c = document.querySelector('[data-nota=duvida]'); if (c) c.focus();
+  });
+};
+ACOES.base = function (b) {
+  var s = S.assunto.estado.baseStatus === b.dataset.s ? '' : b.dataset.s;
+  api('statusBase', { assuntoId: S.assunto.assunto.id, status: s }).then(function (r) {
+    S.assunto = r; if (s && S.ui.curiosidades) { S.ui.festa = S.ui.curiosidades; S.ui.curiosidades = 0; }
+    desenhar();
+  });
+};
+ACOES.fecharFesta = function () { S.ui.festa = 0; desenhar(); };
+
+/* Colar prints: o arquivo vai para a pasta do assunto no Drive do aluno. */
+document.addEventListener('paste', function (e) {
+  var zona = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-colar]');
+  var alvo = zona ? zona.dataset.colar : (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.nota ? 'nota' : null);
+  if (!alvo) return;
+  var itens = (e.clipboardData && e.clipboardData.items) || [];
+  for (var i = 0; i < itens.length; i++) {
+    if (itens[i].type.indexOf('image') === 0) {
+      e.preventDefault();
+      var file = itens[i].getAsFile();
+      enviarPrint(file, alvo);
+      return;
+    }
+  }
+});
+function enviarPrint(file, alvo) {
+  lerArquivo(file).then(function (f) {
+    var local = 'data:' + f.mime + ';base64,' + f.base64;
+    var guardar = function (url) {
+      if (alvo === 'nota') { S.ui.nota.print = local; S.ui.nota.printUrl = url; }
+      else { S.ui.erroNovo = S.ui.erroNovo || {}; S.ui.erroNovo.print = local; S.ui.erroNovo.printUrl = url; }
+    };
+    guardar(''); desenhar(); avisar('Enviando o print para o seu Drive…');
+    api('enviarImagem', { assuntoId: S.assunto ? S.assunto.assunto.id : '', base64: f.base64, mime: f.mime, prefixo: alvo === 'nota' ? 'Print de dúvida' : 'Print de erro' }).then(function (r) { guardar(r.url); avisar('Print salvo.'); });
+  });
+}
+
+function secFixacao(d) {
+  var a = d.assunto;
+  var modo = S.ui.fixModo || '';
+  var relogio = S.ui.fixInicio ? Math.max(0, 15 * 60 - Math.floor((Date.now() - S.ui.fixInicio) / 1000)) : 15 * 60;
+  var banco = modo === 'banco' ? vBanco() : '';
+  return '<section class="glass pad col" id="sec-fixacao"><div class="row" style="justify-content:space-between"><div><h2>Fixação</h2><p class="sub">15 minutos, de 5 a 8 questões, nunca mais de 10. Fáceis primeiro.</p></div>' +
+    '<div class="row"><b id="fixRelogio" style="font:800 40px Bricolage Grotesque,sans-serif">' + Math.floor(relogio / 60) + ':' + ('0' + relogio % 60).slice(-2) + '</b><button class="bt esc" data-acao="fixIniciar">' + (S.ui.fixInicio ? 'Recomeçar' : 'Iniciar') + '</button></div></div>' +
+    '<div class="row" role="radiogroup" aria-label="Como vai fazer as questões">' +
+    (recurso('bancoQuestoes') ? '<button class="chip" role="radio" aria-checked="' + (modo === 'banco') + '" data-acao="fixModo" data-v="banco">Quero questões do Código M</button>' : '<span class="chip" style="opacity:.6">🔒 Questões do Código M (no seu plano não)</span>') +
+    '<button class="chip" role="radio" aria-checked="' + (modo === 'registrar') + '" data-acao="fixModo" data-v="registrar">Vou fazer na minha plataforma e só registrar</button></div>' +
+    banco +
+    (modo === 'registrar' ? vContador('fixacao', 'Quantas você fez?') + vErroInline('Fixação') : '') +
+    (!d.estado.baseStatus ? '<p class="mini">Já fez a fixação e não precisou de aula? Marque "Fechei sem aula" na construção de base, assim ela sai do seu cronograma.</p>' : '') + '</section>';
+}
+ACOES.fixModo = function (b) {
+  S.ui.fixModo = b.dataset.v;
+  if (b.dataset.v === 'banco' && !S.ui.banco) {
+    S.ui.banco = { carregando: true };
+    api('bancoQuestoes', { assuntoId: S.assunto.assunto.id, disciplina: S.assunto.assunto.materia.nome, assunto: S.assunto.assunto.nome, limite: 8 })
+      .then(function (r) { S.ui.banco = { lista: r.questoes, total: r.total, i: 0, t0: Date.now() }; desenhar(); })
+      .catch(function () { S.ui.banco = { erro: true }; desenhar(); });
+  }
+  desenhar();
+};
+ACOES.fixIniciar = function () { S.ui.fixInicio = Date.now(); desenhar(); };
+setInterval(function () {
+  var el = document.getElementById('fixRelogio'); if (!el || !S.ui.fixInicio) return;
+  var r = Math.max(0, 15 * 60 - Math.floor((Date.now() - S.ui.fixInicio) / 1000));
+  el.textContent = Math.floor(r / 60) + ':' + ('0' + r % 60).slice(-2);
+  el.style.color = r === 0 ? '#C2373C' : '#161A33';
+}, 1000);
+
+function vBanco() {
+  var b = S.ui.banco || {};
+  S.ui.vendoBanco = null;
+  if (b.carregando) return '<p class="mini">Buscando questões…</p>';
+  if (b.erro || !b.lista) return '<p class="coach"><span class="m">M</span>Não consegui buscar as questões agora. Use "só registrar" enquanto isso.</p>';
+  if (!b.lista.length) return '<div class="coach"><span class="m">M</span><p>Ainda não há questões liberadas deste assunto no banco do Código M. Faça na sua plataforma e registre aqui.</p></div>';
+  var q = b.lista[b.i];
+  if (!q) return '<div class="branco col"><b>Você fez ' + b.lista.length + ' questões do Código M.</b><p class="mini">Elas já entraram no seu acerto. Errou alguma? Ela está marcada para o caderno de erros.</p></div>';
+  S.ui.vendoBanco = q.id;
+  var res = b.res;
+  return '<div class="q-banco"><div class="row" style="justify-content:space-between"><span class="mini">' + esc(q.fonte) + ' · questão ' + (b.i + 1) + ' de ' + b.lista.length + (q.dificuldade ? ' · ' + esc(q.dificuldade) : '') + '</span>' +
+    (q.classificacao.some(function (c) { return c.provisoria; }) ? '<span class="tag" style="background:#EEF0FA">classificação provisória</span>' : '') + '</div>' +
+    q.textosApoio.map(function (t) { return '<p class="branco" style="background:#F5F6FB;white-space:pre-wrap">' + esc(t.conteudo) + '</p>'; }).join('') +
+    q.midias.map(function (m) { return '<img src="' + esc(m.src) + '" alt="' + esc(m.textoAlternativo || 'Imagem da questão') + '" style="max-width:100%;border-radius:12px">'; }).join('') +
+    '<p style="font-size:16.5px;font-weight:600;white-space:pre-wrap">' + esc(q.enunciado) + '</p>' +
+    q.alternativas.map(function (a) {
+      var cls = res && res.corrigida ? (a.letra === res.gabarito ? ' certa' : (a.id === b.resp ? ' errada' : '')) : '';
+      return '<button class="alt' + cls + '" data-acao="bancoAlt" data-id="' + esc(a.id) + '" aria-pressed="' + (b.resp === a.id) + '"' + (res ? ' disabled' : '') + '><b>' + esc(a.letra) + ')</b> ' + esc(a.conteudo) + '</button>';
+    }).join('') +
+    (res ? '<p style="font-weight:800;color:' + (res.corrigida ? (res.correta ? '#0E7A47' : '#A33A00') : '#4A4F6A') + '">' + (res.corrigida ? (res.correta ? 'Acertou!' : 'Ainda não. O gabarito é ' + esc(res.gabarito) + '.') : esc(res.aviso)) + '</p>' +
+      '<div class="row">' + (res.corrigida && !res.correta ? '<button class="bt" data-acao="bancoErro">Mandar para o caderno de erros</button>' : '') + '<button class="bt esc" data-acao="bancoProx">Próxima</button></div>'
+      : '<button class="bt esc" data-acao="bancoResponder" ' + (b.resp ? '' : 'disabled') + '>Responder</button>') + '</div>';
+}
+ACOES.bancoAlt = function (b) { S.ui.banco.resp = b.dataset.id; desenhar(); };
+ACOES.bancoResponder = function () {
+  var b = S.ui.banco, q = b.lista[b.i];
+  api('bancoResponder', { questaoId: q.id, alternativaId: b.resp, segundos: Math.round((Date.now() - b.t0) / 1000), tipo: 'fixacao', assuntoId: S.assunto.assunto.id })
+    .then(function (r) { b.res = r; desenhar(); });
+};
+ACOES.bancoProx = function () { var b = S.ui.banco; b.i++; b.resp = null; b.res = null; b.t0 = Date.now(); desenhar(); };
+ACOES.bancoErro = function () {
+  var b = S.ui.banco, q = b.lista[b.i];
+  var marcada = q.alternativas.filter(function (a) { return a.id === b.resp; })[0];
+  api('salvarErro', { assuntoId: S.assunto.assunto.id, origem: 'Questões do Código M', enunciado: q.enunciado, alternativas: q.alternativas.map(function (a) { return a.letra + ') ' + a.conteudo; }).join('\n'), marcada: marcada ? marcada.letra : '', gabarito: b.res.gabarito })
+    .then(function () { avisar('Foi para o caderno de erros.'); });
+};
+
+function vContador(tipo, titulo) {
+  var c = (S.ui.cont = S.ui.cont || {})[tipo] || { f: 0, a: 0 };
+  S.ui.cont[tipo] = c;
+  return '<div class="branco row" style="justify-content:space-between"><b>' + titulo + '</b>' + [['f', 'Fiz'], ['a', 'Acertei']].map(function (k) {
+    return '<span class="row" style="gap:6px"><span class="mini">' + k[1] + '</span><button class="bt peq" data-acao="contMenos" data-t="' + tipo + '" data-c="' + k[0] + '" aria-label="Menos">−</button><b style="font-size:22px;min-width:26px;text-align:center">' + c[k[0]] + '</b><button class="bt peq esc" data-acao="contMais" data-t="' + tipo + '" data-c="' + k[0] + '" aria-label="Mais">+</button></span>';
+  }).join('') + '<button class="bt esc" data-acao="contSalvar" data-t="' + tipo + '">Registrar</button></div>';
+}
+ACOES.contMais = function (b) { var c = S.ui.cont[b.dataset.t]; c[b.dataset.c]++; if (c.a > c.f) c.f = c.a; desenhar(); };
+ACOES.contMenos = function (b) { var c = S.ui.cont[b.dataset.t]; c[b.dataset.c] = Math.max(0, c[b.dataset.c] - 1); if (c.a > c.f) c.a = c.f; desenhar(); };
+ACOES.contSalvar = function (b) {
+  var c = S.ui.cont[b.dataset.t];
+  if (!c.f) { avisar('Coloque quantas você fez.'); return; }
+  api('registrarQuestoes', { assuntoId: S.assunto.assunto.id, tipo: b.dataset.t, feitas: c.f, acertos: c.a }).then(function (r) {
+    if (r && r.assunto) S.assunto = r;
+    S.ui.cont[b.dataset.t] = { f: 0, a: 0 }; avisar('Registrado: ' + c.a + ' de ' + c.f + '.'); desenhar();
+  });
+};
+
+function vErroInline(origem) {
+  var e = S.ui.erroNovo = S.ui.erroNovo || {};
+  var dif = e.dificuldade || 'Média';
+  return '<div class="branco col"><b>Errou uma? Jogue aqui, sem parar o cronômetro</b>' +
+    '<div class="row" style="gap:8px"><div class="colar" tabindex="0" data-colar="erro" style="flex:2 1 240px">' + (e.print ? '<img src="' + esc(e.print) + '" alt="Print da questão">' : 'Clique aqui e cole o print (Ctrl+V). Cole a questão limpa, sem suas marcações.') + '</div>' +
+    '<label class="bt" style="flex:1 1 150px;background:#EEF0FA">Escolher da fototeca<input type="file" accept="image/*" data-arquivo="erro" hidden></label></div>' +
+    '<div class="row" style="gap:6px"><span class="mini">Dificuldade</span>' + ['Fácil', 'Média', 'Difícil'].map(function (x) { return '<button class="chip" data-acao="erroDif" data-v="' + x + '" aria-pressed="' + (dif === x) + '">' + x + '</button>'; }).join('') + '</div>' +
+    '<button class="bt esc" style="align-self:flex-start" data-acao="erroRapido" data-origem="' + esc(origem) + '">Mandar para o caderno de erros</button></div>';
+}
+ACOES.erroDif = function (b) { S.ui.erroNovo.dificuldade = b.dataset.v; desenhar(); };
+ACOES.erroRapido = function (b) {
+  var e = S.ui.erroNovo || {};
+  if (!e.printUrl) { avisar(e.print ? 'Espere o print terminar de subir.' : 'Cole o print da questão.'); return; }
+  api('salvarErro', { assuntoId: S.assunto.assunto.id, origem: b.dataset.origem, printUrl: e.printUrl, dificuldade: e.dificuldade || 'Média' }).then(function () { S.ui.erroNovo = {}; avisar('Foi para o caderno de erros.'); desenhar(); });
+};
+document.addEventListener('change', function (e) {
+  var t = e.target; if (!t.dataset || !t.dataset.arquivo || !t.files || !t.files[0]) return;
+  if (t.dataset.arquivo === 'erro') enviarPrint(t.files[0], 'erro');
+  if (t.dataset.arquivo === 'material') lerArquivo(t.files[0]).then(function (f) { S.ui.mat.arquivo = f; avisar('Arquivo pronto: ' + f.nome); desenhar(); });
+});
+
+function secRetomada(d) {
+  var e = d.estado;
+  return '<section class="glass pad col" id="sec-retomada"><div class="row"><h2 style="flex:1">Retomada</h2>' + info('ret', 'Voltar ao assunto depois de alguns dias, em vez de repetir tudo no mesmo dia, faz lembrar por mais tempo. É a prática espaçada (Cepeda e colegas, 2006).') + '</div>' +
+    '<p class="sub">' + (e.proximaRetomada ? 'Próxima retomada: <b>' + esc(String(e.proximaRetomada).slice(8, 10) + '/' + String(e.proximaRetomada).slice(5, 7)) + '</b>. Ela aparece sozinha no seu dia.' : 'A primeira retomada é marcada quando você fecha a base ou faz a fixação.') + '</p>' +
+    '<p class="mini">3 a 5 questões. Errou? Mande para o caderno de erros: gabarito e comentário ficam guardados à parte para você refazer sem ver.</p>' +
+    vContador('retomada', 'Como foi a retomada?') + '</section>';
+}
+
+function secMateriais(d) {
+  var a = d.assunto;
+  var gn = d.materiais.filter(function (m) { return m.tipo === 'goodnotes'; })[0];
+  var outros = d.materiais.filter(function (m) { return m.tipo !== 'goodnotes'; });
+  var f = S.ui.mat;
+  return '<section class="glass pad col"><div class="row"><h3 style="flex:1">Materiais deste assunto</h3><button class="bt esc peq" style="border-radius:50%;width:40px;height:40px;font-size:20px" data-acao="matAbrir" aria-label="Adicionar material" aria-expanded="' + !!f + '">+</button></div>' +
+    (outros.length ? '<div class="row" style="gap:6px">' + outros.map(function (m) {
+      return m.tipo === 'aula' ? '<button class="chip" data-acao="escolherAula" data-id="' + m.id + '">' + esc(m.nome) + '</button>' : '<a class="chip" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.nome) + '</a>';
+    }).join('') + '</div>' : '<p class="mini">Nenhum material ainda. Use o + para colar links ou enviar PDFs.</p>') +
+    (f ? '<div class="branco col"><div class="row" style="gap:6px">' + TIPOS_MAT.map(function (t) { return '<button class="chip" data-acao="matTipo" data-v="' + t[0] + '" aria-pressed="' + (f.tipo === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<label class="lb">Cole o link<input class="in" data-mat="url" value="' + esc(f.url || '') + '" placeholder="YouTube, Drive, Os Mestres, Estude da Vida…"></label>' +
+      '<label class="bt" style="background:#EEF0FA">' + (f.arquivo ? 'Arquivo: ' + esc(f.arquivo.nome) : 'Ou enviar arquivo (vai para o seu Drive)') + '<input type="file" data-arquivo="material" hidden></label>' +
+      '<p class="mini">O nome sai sozinho, tipo "Aula ' + esc(a.nome.toLowerCase()) + ' (YouTube)".</p>' +
+      (f.tipo === 'questoes' ? '<div class="col" style="background:#FFF1B8;border-radius:12px;padding:10px"><b class="mini" style="color:#161A33">Esse arquivo tem questões de outros assuntos também?</b><select class="in" multiple size="4" data-mat="outros" aria-label="Outros assuntos">' + S.boot.conteudo.assuntos.filter(function (x) { return x.id !== a.id; }).map(function (x) { return '<option value="' + x.id + '">' + esc(x.nome) + '</option>'; }).join('') + '</select><span class="mini">Ele aparece como atalho nesses assuntos.</span></div>' : '') +
+      '<button class="bt esc" data-acao="matSalvar">Salvar material</button></div>' : '') +
+    '<div class="row branco" style="padding:6px 6px 6px 12px"><b style="flex:1">Goodnotes</b>' +
+    (gn && !S.ui.gnEditar ? '<a class="bt peq" style="background:#FFD43B" href="' + esc(gn.url) + '" target="_blank" rel="noopener">Abrir meu caderno</a><button class="bt peq" data-acao="gnEditar">Editar</button>'
+      : '<input class="in" style="flex:2" data-mat="gn" placeholder="Cole o link da sua página"><button class="bt peq esc" data-acao="gnSalvar">Salvar</button>') + '</div></section>';
+}
+ACOES.matAbrir = function () { S.ui.mat = S.ui.mat ? null : { tipo: 'aula' }; desenhar(); };
+ACOES.matTipo = function (b) { S.ui.mat.tipo = b.dataset.v; desenhar(); };
+document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.mat; if (k === 'url') S.ui.mat.url = e.target.value; if (k === 'gn') S.ui.gnUrl = e.target.value; });
+document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.mat === 'outros') S.ui.mat.outros = Array.prototype.map.call(e.target.selectedOptions, function (o) { return o.value; }); });
+ACOES.matSalvar = function () {
+  var f = S.ui.mat;
+  if (!f.url && !f.arquivo) { avisar('Cole um link ou escolha um arquivo.'); return; }
+  avisar('Salvando…');
+  api('salvarMaterial', { assuntoId: S.assunto.assunto.id, tipo: f.tipo, url: f.url || '', arquivo: f.arquivo || null, outrosAssuntos: f.outros || [] }).then(function (r) { S.assunto = r; S.ui.mat = null; avisar('Material salvo.'); desenhar(); });
+};
+ACOES.gnEditar = function () { S.ui.gnEditar = true; desenhar(); };
+ACOES.gnSalvar = function () {
+  if (!S.ui.gnUrl) { avisar('Cole o link do Goodnotes.'); return; }
+  api('salvarMaterial', { assuntoId: S.assunto.assunto.id, tipo: 'goodnotes', url: S.ui.gnUrl, nome: 'Meu caderno (Goodnotes)' }).then(function (r) { S.assunto = r; S.ui.gnEditar = false; desenhar(); });
+};
+
+function secRapidos(d) {
+  var a = d.assunto;
+  var aberto = S.ui.rap === undefined ? 'cont' : S.ui.rap;
+  var item = function (k, nome, cor, corpo) {
+    return '<div style="border-bottom:1px solid rgba(22,26,51,.08)"><button class="bt" style="width:100%;justify-content:flex-start;background:transparent;border-radius:0" data-acao="rap" data-k="' + k + '" aria-expanded="' + (aberto === k) + '"><span style="width:10px;height:10px;border-radius:50%;background:' + cor + '"></span><span style="flex:1;text-align:left">' + nome + '</span>' + (aberto === k ? '▴' : '▾') + '</button>' + (aberto === k ? '<div style="padding:0 12px 12px">' + corpo + '</div>' : '') + '</div>';
+  };
+  var erroForm = '<div class="col"><p class="mini">Separando pergunta, gabarito e comentário, o caderno de erros te ajuda a refazer depois sem ver a resposta.</p>' + vErroInline('Questões') +
+    '<label class="lb">ou digite a pergunta<textarea class="in" rows="2" id="eTxt"></textarea></label><label class="lb">Alternativas<textarea class="in" rows="2" id="eAlt"></textarea></label>' +
+    '<div class="grid" style="grid-template-columns:1fr 2fr"><label class="lb">Gabarito<input class="in" id="eGab"></label><label class="lb">Comentário do gabarito<input class="in" id="eCom"></label></div><button class="bt esc" data-acao="erroDigitado">Salvar no caderno de erros</button></div>';
+  var habs = a.habilidades.length ? '<p class="mini">Matriz de Referência do ENEM. Base = identificar e reconhecer; Aplicar = resolver; Pensar = analisar e avaliar.</p>' + a.habilidades.map(function (h) {
+    return '<div class="row" style="gap:6px;align-items:flex-start;margin-top:6px;font-size:13.5px"><span class="tag" style="background:' + (h.nivel === 'Base' ? '#C7F5DD' : h.nivel === 'Aplicar' ? '#D6E2FF' : '#FFF1B8') + '">' + h.nivel + '</span><span style="flex:1"><b>' + h.codigo + '</b> ' + esc(h.texto) + '</span></div>';
+  }).join('') : '<p class="mini">As habilidades deste assunto ainda vão ser ligadas à matriz.</p>';
+  return '<section class="glass" style="overflow:hidden">' + item('cont', 'Contador de questões', '#FF5A5F', vContador('livre', 'Questões deste assunto')) + item('erro', 'Adicionar ao caderno de erros', '#FFD43B', erroForm) + item('comp', 'Competências e habilidades do ENEM', '#4D8DFF', habs) + '</section>';
+}
+ACOES.rap = function (b) { var atual = S.ui.rap === undefined ? 'cont' : S.ui.rap; S.ui.rap = atual === b.dataset.k ? null : b.dataset.k; desenhar(); };
+ACOES.erroDigitado = function () {
+  var e = S.ui.erroNovo || {};
+  var dados = { assuntoId: S.assunto.assunto.id, origem: 'Questões', enunciado: $('#eTxt').value, alternativas: $('#eAlt').value, gabarito: $('#eGab').value, comentario: $('#eCom').value, printUrl: e.printUrl || '', dificuldade: e.dificuldade || '' };
+  if (!dados.enunciado.trim() && !dados.printUrl) { avisar('Cole o print ou digite a questão.'); return; }
+  api('salvarErro', dados).then(function () { S.ui.erroNovo = {}; avisar('Foi para o caderno de erros.'); desenhar(); });
+};
+
+function secPrereq(d) {
+  if (!d.prerequisitos.length) return '';
+  var cor = { 'Visto': '#C7F5DD', 'Fraco no Setup': '#FFE7C2', 'Só por questões': '#D6E2FF', 'Não visto': '#E1E3EC' };
+  return '<section class="glass pad col"><h3>Base que ajuda neste assunto</h3><p class="mini">Se algum estiver fraco, ' + esc(d.assunto.nome.toLowerCase()) + ' fica mais difícil. Veja primeiro.</p>' +
+    d.prerequisitos.map(function (p) { return '<button class="branco row" style="border:0;padding:8px 10px;justify-content:space-between" data-ir="assunto" data-id="' + p.id + '"><b style="font-size:14px">' + esc(p.nome) + '</b><span class="tag" style="background:' + (cor[p.status] || '#EEF0FA') + '">' + esc(p.status) + '</span></button>'; }).join('') + '</section>';
+}
+</script>
+
+<script>
+/* ---------- Caderno de erros ---------- */
+var CAUSAS = [['naoSabia', 'Não sabia o conteúdo'], ['conceito', 'Confundi o conceito'], ['interpretacao', 'Interpretação'], ['atencao', 'Falta de atenção'], ['tempo', 'Tempo'], ['aprofundar', 'Quero aprofundar']];
+
+function vErros() {
+  var f = S.ui.filtro || { causa: '', materia: '', ver: 'abertos' };
+  S.ui.filtro = f;
+  var lista = S.erros.filter(function (e) {
+    return (f.ver === 'resolvidos' ? e.resolvida : !e.resolvida) && (!f.causa || e.causa === f.causa) && (!f.materia || e.materiaId === f.materia);
+  });
+  var abertos = S.erros.filter(function (e) { return !e.resolvida; }).length;
+  var cab = '<section class="glass pad col"><h1>Caderno de erros</h1><p class="sub">É aqui que a nota sobe. ' + abertos + ' erro' + (abertos === 1 ? '' : 's') + ' para refazer.</p>' +
+    '<div class="coach"><span class="m">M</span><p><b>Tente de novo sem olhar o gabarito.</b> Ler a resposta dá a sensação de que você sabe, mas é só reconhecer. Refazer é o que mostra se aprendeu (Roediger e Karpicke, 2006).</p></div>' +
+    '<div class="row" style="gap:6px"><button class="chip" data-acao="fErr" data-k="ver" data-v="abertos" aria-pressed="' + (f.ver === 'abertos') + '">Para refazer</button><button class="chip" data-acao="fErr" data-k="ver" data-v="resolvidos" aria-pressed="' + (f.ver === 'resolvidos') + '">Resolvidos</button>' +
+    '<span style="width:1px;height:24px;background:#C9CCDA"></span>' +
+    [['', 'Todas as causas']].concat(CAUSAS).map(function (c) { return '<button class="chip" data-acao="fErr" data-k="causa" data-v="' + c[0] + '" aria-pressed="' + (f.causa === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="row" style="gap:6px"><button class="chip" data-acao="fErr" data-k="materia" data-v="" aria-pressed="' + (!f.materia) + '">Todas as matérias</button>' +
+    S.boot.conteudo.materias.map(function (m) { return '<button class="chip" data-acao="fErr" data-k="materia" data-v="' + m.id + '" aria-pressed="' + (f.materia === m.id) + '"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + m.cor + '"></span> ' + esc(m.nome) + '</button>'; }).join('') + '</div></section>';
+  if (!lista.length) return cab + '<section class="glass pad"><p class="sub">' + (S.erros.length ? 'Nada com esse filtro.' : 'Seu caderno está vazio. Errou uma questão? Mande para cá pela página do assunto: cole o print, e o gabarito fica escondido para você refazer depois.') + '</p></section>';
+  return cab + '<ul class="lista">' + lista.map(vErroCard).join('') + '</ul>';
+}
+function vErroCard(e) {
+  var m = materia(e.materiaId);
+  var aberto = S.ui.erroAberto === e.id;
+  var mostrar = S.ui.verGab === e.id;
+  var corpo = '';
+  if (aberto) {
+    corpo = '<div class="col" style="margin-top:10px">' +
+      (e.printUrl ? '<a href="' + esc(e.printUrl) + '" target="_blank" rel="noopener" class="bt" style="background:#EEF0FA;align-self:flex-start">Abrir o print da questão</a>' : '') +
+      (e.enunciado ? '<p style="white-space:pre-wrap;font-weight:600">' + esc(e.enunciado) + '</p>' : '') +
+      (e.alternativas ? '<p class="mini" style="white-space:pre-wrap;color:#161A33">' + esc(e.alternativas) + '</p>' : '') +
+      (mostrar ? '<div class="branco" style="background:#C7F5DD"><b>Gabarito: ' + esc(e.gabarito || 'não registrado') + '</b>' + (e.marcada ? ' · você marcou ' + esc(e.marcada) : '') + (e.comentario ? '<p class="mini" style="color:#161A33;margin-top:4px">' + esc(e.comentario) + '</p>' : '') + '</div>'
+        : '<button class="bt esc" style="align-self:flex-start" data-acao="tenteiErro" data-id="' + e.id + '">Já refiz, mostrar o gabarito</button>') +
+      '<div class="col"><b>Por que errei?</b><div class="row" style="gap:6px">' + CAUSAS.map(function (c) { return '<button class="chip" data-acao="causaErro" data-id="' + e.id + '" data-v="' + c[0] + '" aria-pressed="' + (e.causa === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div></div>' +
+      '<label class="lb">Minha correção (o raciocínio certo, cálculo, link do Goodnotes ou de um vídeo)<textarea class="in" rows="3" data-corr="' + e.id + '">' + esc(e.correcao || '') + '</textarea></label>' +
+      '<div class="row"><button class="bt" data-acao="salvarCorr" data-id="' + e.id + '">Salvar correção</button>' +
+      '<button class="bt ' + (e.resolvida ? '' : 'ok') + '" data-acao="resolverErro" data-id="' + e.id + '" data-v="' + (e.resolvida ? 0 : 1) + '">' + (e.resolvida ? 'Voltar para refazer' : 'Marcar como resolvido') + '</button></div>' +
+      (e.assuntoId ? '<div class="branco row" style="background:#F5F6FB"><b style="flex:1">Adicionar revisão de base de ' + esc(e.assunto) + '</b><input class="in" type="date" style="max-width:170px" data-revdata="' + e.id + '" aria-label="Data (opcional)"><button class="bt peq esc" data-acao="revBase" data-id="' + e.id + '">Adicionar</button><span class="mini" style="flex-basis:100%">Sem data, entra hoje no seu dia.</span></div>' : '') + '</div>';
+  }
+  var causa = CAUSAS.filter(function (c) { return c[0] === e.causa; })[0];
+  return '<li class="glass pad"><button class="row" style="width:100%;text-align:left;gap:10px" data-acao="abrirErro" data-id="' + e.id + '" aria-expanded="' + aberto + '"><span style="width:10px;height:40px;border-radius:5px;background:' + (m.cor || '#C9CCDA') + '"></span><span style="flex:1"><b>' + esc(e.assunto || e.area || 'Sem assunto') + '</b><br><span class="mini">' + esc(e.origem || '') + (e.tentativas ? ' · refeita ' + e.tentativas + 'x' : '') + '</span></span>' +
+    (causa ? '<span class="tag" style="background:#FFE7C2">' + causa[1] + '</span>' : '') + (e.dificuldade ? '<span class="tag" style="background:#EEF0FA">' + esc(e.dificuldade) + '</span>' : '') + '<span>' + (aberto ? '▴' : '▾') + '</span></button>' + corpo + '</li>';
+}
+ACOES.fErr = function (b) { S.ui.filtro[b.dataset.k] = b.dataset.v; desenhar(); };
+ACOES.abrirErro = function (b) { S.ui.erroAberto = S.ui.erroAberto === b.dataset.id ? null : b.dataset.id; S.ui.verGab = null; desenhar(); };
+function corrigir(dados) { return api('corrigirErro', dados).then(function (r) { S.erros = r; desenhar(); }); }
+ACOES.tenteiErro = function (b) { S.ui.verGab = b.dataset.id; corrigir({ id: b.dataset.id, tentou: true }); };
+ACOES.causaErro = function (b) { corrigir({ id: b.dataset.id, causa: b.dataset.v }); };
+ACOES.salvarCorr = function (b) { var t = document.querySelector('[data-corr="' + b.dataset.id + '"]'); corrigir({ id: b.dataset.id, correcao: t.value }).then(function () { avisar('Correção salva.'); }); };
+ACOES.resolverErro = function (b) { corrigir({ id: b.dataset.id, resolvida: b.dataset.v === '1' }); };
+ACOES.revBase = function (b) { var d = document.querySelector('[data-revdata="' + b.dataset.id + '"]'); corrigir({ id: b.dataset.id, revisaoBase: true, revisaoData: d ? d.value : '' }).then(function () { avisar('Revisão de base adicionada ao seu dia.'); }); };
+
+/* ---------- Flashcards ---------- */
+function vFlashcards() {
+  var d = S.fc, st = d.stats;
+  var min = S.ui.minutos || 10;
+  var max = Math.max(1, Math.max.apply(null, st.ultimos14.map(function (x) { return x.n; })));
+  var barras = '<div class="row" style="align-items:flex-end;gap:3px;height:60px" aria-label="Cartões por dia nos últimos 14 dias">' + st.ultimos14.map(function (x) { return '<span title="' + x.data.slice(8) + '/' + x.data.slice(5, 7) + ': ' + x.n + '" style="flex:1;height:' + Math.max(4, x.n / max * 56) + 'px;border-radius:4px;background:' + (x.n >= st.meta ? '#3DD68C' : '#4D8DFF') + '"></span>'; }).join('') + '</div>';
+  var cab = '<section class="glass pad col"><div class="row" style="justify-content:space-between"><h1>Flashcards</h1><button class="bt" data-acao="fcCriarAbrir" aria-expanded="' + !!S.ui.criar + '">+ Criar cartão</button></div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">' +
+    [['Hoje', st.hoje + ' de ' + st.meta], ['Para revisar', st.vencidos], ['Cartões', st.cartoes], ['Revisões no total', st.total]].map(function (x) { return '<div class="branco"><span class="mini">' + x[0] + '</span><br><b style="font-size:22px">' + x[1] + '</b></div>'; }).join('') + '</div>' + barras +
+    '<div class="row" style="gap:6px"><span class="mini">Quanto tempo você tem?</span>' + [5, 10, 15, 0].map(function (n) { return '<button class="chip" data-acao="fcTempo" data-n="' + n + '" aria-pressed="' + (min === n) + '">' + (n ? n + ' min' : 'Todos') + '</button>'; }).join('') + '</div>' +
+    '<p class="mini">A ordem: primeiro o que você errou, depois o que já estudou, depois o que mais cai no ENEM.</p>' + (S.ui.criar ? vCriarCartao() : '') + '</section>';
+  var c = d.cartoes[S.ui.i];
+  if (!c) return cab + '<section class="glass pad col" style="align-items:center;text-align:center"><span style="font-size:40px">🎯</span><h2>' + (d.cartoes.length ? 'Sessão concluída!' : 'Nada para revisar agora') + '</h2><p class="sub">' + (d.cartoes.length ? 'Você revisou ' + d.cartoes.length + ' cartões.' : 'As perguntas da aula viram cartões sozinhas. Você também pode criar os seus.') + '</p></section>';
+  var virado = !!S.ui.virado;
+  return cab + '<section class="glass pad col" style="align-items:center"><span class="mini">Cartão ' + (S.ui.i + 1) + ' de ' + d.cartoes.length + '</span>' +
+    '<div class="card-fc"><span class="tag" style="background:' + (virado ? materia(c.materiaId).cor || '#EEF0FA' : '#EEF0FA') + '">' + (virado ? esc(c.assunto || 'Sem assunto') : 'Qual será o assunto?') + '</span>' +
+    '<p style="font-size:20px;font-weight:700;white-space:pre-wrap">' + esc(c.frente) + '</p>' + (virado ? '<hr style="border:0;border-top:1px dashed #C9CCDA;width:100%"><p style="font-size:17px;white-space:pre-wrap">' + esc(c.verso) + '</p>' : '') + '</div>' +
+    (virado ? '<div class="row">' + [[0, 'De novo', '#FF9A9D'], [1, 'Difícil', '#FFE7C2'], [2, 'Bom', '#D6E2FF'], [3, 'Fácil', '#C7F5DD']].map(function (n) { return '<button class="bt" style="background:' + n[2] + '" data-acao="fcNota" data-n="' + n[0] + '">' + n[1] + '</button>'; }).join('') + '</div>'
+      : '<button class="bt esc" data-acao="fcVirar">Mostrar resposta</button>') + '</section>';
+}
+function vCriarCartao() {
+  var opcoes = S.boot.conteudo.assuntos.map(function (a) { return '<option value="' + a.id + '">' + esc(materia(a.materiaId).nome + ': ' + a.nome) + '</option>'; }).join('');
+  return '<div class="branco col"><label class="lb">Assunto<select class="in" id="fcAssunto"><option value="">Sem assunto</option>' + opcoes + '</select></label>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"><label class="lb">Frente<textarea class="in" rows="3" id="fcFrente"></textarea></label><label class="lb">Verso<textarea class="in" rows="3" id="fcVerso"></textarea></label></div>' +
+    '<button class="bt esc" style="align-self:flex-start" data-acao="fcCriar">Criar cartão</button></div>';
+}
+ACOES.fcCriarAbrir = function () { S.ui.criar = !S.ui.criar; desenhar(); };
+ACOES.fcCriar = function () {
+  api('criarFlashcard', { assuntoId: $('#fcAssunto').value, frente: $('#fcFrente').value, verso: $('#fcVerso').value }).then(function () { avisar('Cartão criado. Ele entra na próxima sessão.'); S.ui.criar = false; desenhar(); });
+};
+ACOES.fcTempo = function (b) { var n = Number(b.dataset.n); api('flashcards', { minutos: n }).then(function (r) { S.fc = r; S.ui.minutos = n; S.ui.i = 0; S.ui.virado = false; desenhar(); }); };
+ACOES.fcVirar = function () { S.ui.virado = true; desenhar(); };
+ACOES.fcNota = function (b) {
+  var c = S.fc.cartoes[S.ui.i];
+  api('avaliarFlashcard', { id: c.id, nota: Number(b.dataset.n) });
+  S.fc.stats.hoje++; S.ui.i++; S.ui.virado = false; desenhar();
+};
+
+/* ---------- Matérias e assuntos ---------- */
+function vMaterias() {
+  var m = S.ui.mat2 || '';
+  var TAGS = { emDia: '#C7F5DD', atrasado: '#FFE7C2', naoVistoAlta: '#FF9A9D', naoVistoBaixa: '#E1E3EC' };
+  var grupos = {};
+  S.materias.filter(function (a) { return !m || a.materiaId === m; }).forEach(function (a) { var k = a.materiaId; (grupos[k] = grupos[k] || []).push(a); });
+  return '<section class="glass pad col"><h1>Matérias e assuntos</h1><p class="sub">As estrelas mostram quanto o assunto cai no ENEM. Comece pelos de prioridade alta que você ainda não viu.</p>' +
+    '<div class="row" style="gap:6px"><button class="chip" data-acao="mat2" data-v="" aria-pressed="' + (!m) + '">Todas</button>' + S.boot.conteudo.materias.map(function (x) { return '<button class="chip" data-acao="mat2" data-v="' + x.id + '" aria-pressed="' + (m === x.id) + '"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + x.cor + '"></span> ' + esc(x.nome) + '</button>'; }).join('') + '</div></section>' +
+    Object.keys(grupos).map(function (k) {
+      var mt = materia(k);
+      return '<section class="glass pad col" style="border-left:8px solid ' + mt.cor + '"><h2>' + esc(mt.nome) + '</h2><ul class="lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">' +
+        grupos[k].sort(function (a, b) { return b.estrelas - a.estrelas; }).map(function (a) {
+          return '<li><button class="branco col" style="width:100%;text-align:left;gap:4px" data-ir="assunto" data-id="' + a.id + '"><span class="row" style="justify-content:space-between"><b>' + esc(a.nome) + '</b><span style="color:#E0A800">' + estrelasTxt(a.estrelas) + '</span></span>' +
+            '<span class="row" style="gap:6px"><span class="tag" style="background:' + (TAGS[a.tag.id] || '#EEF0FA') + '">' + esc(a.tag.texto) + '</span>' + (a.feitas ? '<span class="mini">' + a.feitas + ' questões, ' + a.acerto + '%</span>' : '') + '</span></button></li>';
+        }).join('') + '</ul></section>';
+    }).join('');
+}
+ACOES.mat2 = function (b) { S.ui.mat2 = b.dataset.v; desenhar(); };
+
+/* ---------- Minha área: trajetória, cronograma, perfil ---------- */
+var GRUPOS_TRAJ = [
+  ['platinei', 'Platinei', '🏆', '#FFD43B', 'Mais de 90% em 20 questões ou mais. Agora é só manter com retomadas.'],
+  ['detonando', 'Tô detonando', '🔥', '#3DD68C', 'Acima de 80%. Falta pouco para platinar.'],
+  ['construindo', 'Construindo', '🧱', '#4D8DFF', 'Já começou. Continue com fixação e retomadas.'],
+  ['base', 'Voltar na base', '🫶', '#FF9A9D', 'Abaixo de 50%. Calma que tem jeito: uma aula curta resolve muito.'],
+  ['naoVistoAlta', 'Ainda não vi (cai muito)', '👀', '#E1E3EC', 'Prioridade alta no ENEM e ainda não começou.']
+];
+function vArea() {
+  var t = S.traj, p = t.perfil || {};
+  var aba = S.ui.aba || 'trajetoria';
+  var abas = '<div class="row" role="tablist" style="gap:6px">' + [['trajetoria', 'Minha trajetória'], ['cronograma', 'Meu cronograma'], ['perfil', 'Meu perfil']].map(function (a) { return '<button class="chip" role="tab" aria-selected="' + (aba === a[0]) + '" data-acao="aba" data-v="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
+  var cab = '<section class="glass pad col"><h1>Minha área' + (p.nome ? ', ' + esc(p.nome) : '') + '</h1>' + abas + '</section>';
+  if (aba === 'cronograma') return cab + vCronograma(t.semana);
+  if (aba === 'perfil') return cab + vPerfil(p);
+  var conquistas = [];
+  t.grupos.platinei.forEach(function (a) { conquistas.push('Platinei ' + a.nome.toLowerCase()); });
+  t.grupos.detonando.forEach(function (a) { conquistas.push('Tô detonando em ' + a.nome.toLowerCase()); });
+  return cab + '<section class="glass pad col"><h2>Você já fez ' + t.totalQuestoes + ' questões</h2>' +
+    (conquistas.length ? '<div class="row" style="gap:6px">' + conquistas.map(function (c) { return '<span class="tag" style="background:#FFF1B8;font-size:14px;padding:6px 12px">' + esc(c) + '</span>'; }).join('') + '</div>' : '<p class="sub">Quando você passar de 80% em um assunto, ele aparece aqui como conquista.</p>') + '</section>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">' + GRUPOS_TRAJ.map(function (g) {
+      var l = t.grupos[g[0]];
+      return '<section class="glass pad col" style="border-top:8px solid ' + g[3] + '"><h3>' + g[2] + ' ' + g[1] + ' <span class="mini">' + l.length + '</span></h3><p class="mini">' + g[4] + '</p>' +
+        (l.length ? l.slice(0, 12).map(function (a) { return '<button class="branco row" style="border:0;padding:6px 10px;justify-content:space-between" data-ir="assunto" data-id="' + a.id + '"><span style="font-weight:700;font-size:14px">' + esc(a.nome) + '</span><span class="mini">' + (a.acerto === null ? '' : a.acerto + '%') + '</span></button>'; }).join('') : '<p class="mini">Nenhum por enquanto.</p>') + '</section>';
+    }).join('') + '</div>';
+}
+ACOES.aba = function (b) { S.ui.aba = b.dataset.v; desenhar(); };
+
+function vCronograma(sem) {
+  if (!S.ui.crono) S.ui.crono = sem.cronograma.map(function (c) { return Object.assign({}, c); });
+  var c = S.ui.crono;
+  var mats = S.boot.conteudo.materias;
+  var ordemDias = [1, 2, 3, 4, 5, 6, 0];
+  var col = ordemDias.map(function (d) {
+    var blocos = c.map(function (b, i) { return { b: b, i: i }; }).filter(function (x) { return x.b.dia === d; });
+    var tot = blocos.reduce(function (s, x) { return s + Number(x.b.minutos); }, 0);
+    return '<div class="dia col" style="gap:6px" data-dia="' + d + '"><b>' + DIAS_CURTO[d] + ' <span class="mini">' + Math.round(tot / 6) / 10 + ' h</span></b>' +
+      blocos.map(function (x) {
+        var m = materia(x.b.materiaId);
+        return '<div class="bloco col" draggable="true" data-bloco="' + x.i + '" style="background:' + m.cor + ';gap:4px;padding:6px 8px;cursor:grab"><select class="in" style="min-height:30px;padding:2px 6px" data-cb="materiaId" data-i="' + x.i + '" aria-label="Matéria">' + mats.map(function (mm) { return '<option value="' + mm.id + '"' + (mm.id === x.b.materiaId ? ' selected' : '') + '>' + esc(mm.nome) + '</option>'; }).join('') + '</select>' +
+          '<span class="row" style="gap:4px"><input class="in" type="number" min="15" step="15" style="min-height:30px;padding:2px 6px;width:70px" data-cb="minutos" data-i="' + x.i + '" value="' + x.b.minutos + '" aria-label="Minutos"><span class="mini" style="color:#161A33">min</span><button class="bt peq" style="min-height:28px;margin-left:auto" data-acao="cbTirar" data-i="' + x.i + '" aria-label="Remover bloco">×</button></span></div>';
+      }).join('') + '<button class="bt peq" data-acao="cbMais" data-d="' + d + '">+ bloco</button></div>';
+  }).join('');
+  var viab = sem.viabilidade.filter(function (v) { return !v.fecha; });
+  return '<section class="glass pad col"><h2>Meu cronograma base</h2><p class="sub">Aqui você define as matérias de cada dia. Dentro de cada bloco, o Código M intercala assunto novo, fixação, retomadas e simulado. Arraste para trocar de dia.</p>' +
+    '<div class="semana">' + col + '</div>' +
+    (viab.length ? '<div class="coach"><span class="m">M</span><p>Com esse cronograma, não dá para fechar ' + viab.map(function (v) { return materia(v.materiaId).nome + ' (faltam uns ' + v.faltaMinSemana + ' min por semana)'; }).join(', ') + ' até o ENEM.</p></div>' : '<p class="mini">Com esse cronograma, dá para ver todas as matérias até o ENEM.</p>') +
+    '<button class="bt esc" style="align-self:flex-start" data-acao="cbSalvar">Salvar cronograma</button></section>';
+}
+document.addEventListener('change', function (e) {
+  var k = e.target.dataset && e.target.dataset.cb; if (!k) return;
+  var b = S.ui.crono[Number(e.target.dataset.i)];
+  b[k] = k === 'minutos' ? Number(e.target.value) || 45 : e.target.value;
+  if (k === 'materiaId') desenhar();
+});
+ACOES.cbMais = function (b) { S.ui.crono.push({ dia: Number(b.dataset.d), materiaId: S.boot.conteudo.materias[0].id, minutos: 60, ordem: S.ui.crono.length }); desenhar(); };
+ACOES.cbTirar = function (b) { S.ui.crono.splice(Number(b.dataset.i), 1); desenhar(); };
+ACOES.cbSalvar = function () { api('salvarCronograma', { blocos: S.ui.crono }).then(function (sem) { S.traj.semana = sem; S.ui.crono = null; avisar('Cronograma salvo. O seu dia já foi refeito.'); desenhar(); }); };
+document.addEventListener('dragstart', function (e) { var b = e.target.closest && e.target.closest('[data-bloco]'); if (b) e.dataTransfer.setData('text/plain', b.dataset.bloco); });
+document.addEventListener('dragover', function (e) { if (e.target.closest && e.target.closest('[data-dia]')) e.preventDefault(); });
+document.addEventListener('drop', function (e) {
+  var d = e.target.closest && e.target.closest('[data-dia]'); if (!d || !S.ui.crono) return;
+  e.preventDefault();
+  var i = Number(e.dataTransfer.getData('text/plain'));
+  if (S.ui.crono[i]) { S.ui.crono[i].dia = Number(d.dataset.dia); desenhar(); }
+});
+
+function vPerfil(p) {
+  return '<section class="glass pad col"><h2>Meu perfil</h2>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">' +
+    [['Nome', p.nome], ['Curso', p.curso], ['Universidade', p.universidade], ['Segunda opção', p.segundaOpcao], ['Jeito de falar', p.tom === 'formal' ? 'Mais sério' : 'Divertido']].map(function (x) { return '<div class="branco"><span class="mini">' + x[0] + '</span><br><b>' + esc(x[1] || 'Não preenchido') + '</b></div>'; }).join('') + '</div>' +
+    '<div class="row"><button class="bt" data-acao="refazerSetup">Refazer o setup</button>' + (S.boot.pastaUrl ? '<a class="bt" style="background:#FFD43B" href="' + esc(S.boot.pastaUrl) + '" target="_blank" rel="noopener">Abrir minha pasta no Drive</a>' : '') + '</div>' +
+    '<p class="mini">Seus dados ficam na pasta "codigoM vestibular" do seu Google Drive.</p></section>';
+}
+ACOES.refazerSetup = function () { S.setup = { passo: 0, d: {} }; ir('setup'); };
+</script>
+
+<script>
+google.script.run.withSuccessHandler(iniciar).withFailureHandler(function (e) { $('#app').innerHTML = '<p class="carregando">Não consegui abrir: ' + esc(e.message) + '</p>'; }).api('bootstrap', {});
+</script>
+
+</body>
+</html>
