@@ -495,6 +495,47 @@ button.linha{grid-template-columns:minmax(0,1fr) 82px;min-height:42px}button.lin
 .passos{grid-template-columns:repeat(3,minmax(0,1fr))}.temas{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:700px){.dia-topo{flex-wrap:nowrap;gap:8px}.dia-topo .tit{flex:1 1 0;min-width:0}.dia-topo h2{flex:1;font-size:calc(17px*var(--tit-e))}.cabeca{gap:10px 12px}.cabeca>.col{flex:1 1 0!important}.cabeca>.bt{flex-basis:100%}.cabeca>.col{min-width:0}.no{padding-bottom:16px}.no .fim{gap:7px}.nav button span{white-space:nowrap}.pomo{flex-wrap:nowrap}.logo{flex:none}}
+/* caderno de dúvidas: parente do caderno de erros, com costura no meio, abas de matéria e etapas em trilha */
+.abertos button>.est5{display:block}
+.cad-duv{--capa:#17A79A;background:var(--capa);border-radius:14px 22px 22px 14px;padding:12px 12px 14px;position:relative}
+.cd-abas{display:flex;gap:5px;overflow-x:auto;padding:2px 12px 0;scrollbar-width:thin}
+.cd-abas button{flex:none;border:0;border-radius:10px 10px 0 0;background:color-mix(in srgb,var(--cor) 72%,#fff);color:#38343F;font-weight:600;font-size:13.5px;min-height:38px;padding:6px 14px}
+.cd-abas button[aria-pressed=true]{background:var(--folha);color:var(--ink);font-weight:700;box-shadow:inset 0 5px 0 var(--cor)}
+.cd-abas button:focus-visible,.cd-linhas button:focus-visible{outline-offset:-3px}
+.cd-corpo{display:grid;grid-template-columns:minmax(0,.82fr) 26px minmax(0,1.18fr);background:var(--folha);color:var(--ink);border-radius:8px}
+.cd-corpo.evo{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr)}
+.cd-indice,.cd-folha{padding:20px 20px 24px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cd-costura{background:repeating-linear-gradient(transparent 0 9px,var(--capa) 9px 23px,transparent 23px 32px) 50% 0/3px 100% no-repeat,linear-gradient(90deg,transparent,var(--leve) 50%,transparent)}
+.cd-linhas{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto;scrollbar-width:thin}
+.cd-linhas li{border-bottom:1px solid var(--fio)}
+.cd-linhas button{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 6px;border-radius:0}
+.cd-linhas button:hover{background:var(--leve)}
+.cd-linhas button[aria-current=true]{background:var(--amb);color:#38343F}.cd-linhas button[aria-current=true] .mini{color:#56505F}
+.cd-linhas .mao,.matriz .mao{display:block;line-height:24px}.cd-linhas .mini,.matriz .mini{display:block}
+.cd-linhas .q{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--capa);color:#0B2B28;font:700 17px/1 var(--txt),sans-serif}.cd-linhas .q.ok{background:var(--bom);color:#146C43}
+.cd-pergunta{font-size:24px;line-height:32px;overflow-wrap:anywhere}
+.cd-etapas{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.cd-etapas li{position:relative}.cd-etapas li+li::before{content:"";position:absolute;top:18px;right:calc(50% + 17px);width:calc(100% - 34px);height:3px;background:var(--trilho)}.cd-etapas li.on+li::before{background:var(--ok)}
+.cd-etapas button{width:100%;border:0;background:none;display:grid;justify-items:center;gap:4px;padding:5px 0;font-size:13.5px;font-weight:600;color:var(--ink2);min-height:44px}
+.cd-etapas .on .et{background:#146C43;border-color:#146C43;color:#fff}.cd-etapas [aria-current] {color:var(--ink);font-weight:700}.cd-etapas li:not(.on) [aria-current] .et{background:var(--ink);border-color:var(--ink);color:var(--folha)}.cd-etapas [aria-current] .et{outline:3px solid var(--capa);outline-offset:2px}
+.cd-passo{gap:14px}
+.cd-caminhos{display:flex;flex-wrap:wrap;gap:8px}
+.cd-vazio{display:grid;justify-items:center;text-align:center;gap:10px;padding:40px 12px;max-width:46ch;margin:0 auto}
+.matriz{width:100%;border-collapse:collapse}.matriz thead th{font-size:12.5px;color:var(--ink3);font-weight:600;padding:4px 6px;text-align:center}.matriz thead th:first-child{text-align:left}
+.matriz tbody tr{border-top:1px solid var(--fio)}.matriz tbody th{font-weight:400;text-align:left;padding:0}.matriz tbody td{text-align:center;width:66px}.matriz tbody button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px;border:0;background:none;text-align:left;width:100%;padding:9px 4px}.matriz tbody button:hover{background:var(--leve)}
+.matriz .sim{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--bom);color:#146C43}.matriz .nao{color:var(--ink3)}
+.cd-enem{border-left:5px solid var(--capa);padding:4px 0 4px 16px}
+.cd-achados{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cd-achados li{border-bottom:1px solid var(--linha);padding-bottom:10px;overflow-wrap:anywhere}
+.cd-graf{margin:0;display:grid;gap:10px}.cd-graf figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}.cd-graf figcaption i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.cd-graf .an{background:var(--foco)}.cd-graf .sa{background:var(--ok)}
+.cd-cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;text-align:center}.cd-cols>div{display:grid;gap:4px}.cd-cols .n{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.cd-cols .par{height:110px;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:2px solid var(--linha)}.cd-cols .par i{width:min(18px,42%);border-radius:4px 4px 0 0}
+.cd-mats{list-style:none;margin:0;padding:0;display:grid;gap:8px}.cd-mats li{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 26px;gap:10px;align-items:center}.cd-mats .tr{height:12px;border-radius:99px;background:var(--trilho);overflow:hidden}.cd-mats .tr i{display:block;height:100%;border-radius:99px}.cd-mats b{text-align:right}
+.cd-ind{list-style:none;margin:0;padding:0}.cd-ind li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--fio)}.cd-ind span{flex:1 1 220px}
+.duv-alerta{position:fixed;right:16px;bottom:16px;z-index:60;width:min(430px,calc(100vw - 32px));display:flex;gap:12px;align-items:flex-start;background:var(--folha);color:var(--ink);border:3px solid #17A79A;border-radius:18px;padding:16px;box-shadow:0 6px 0 rgba(56,52,63,.2)}
+.sanar{display:grid;gap:6px}.sanar-1{border:0;border-left:4px solid #17A79A;background:var(--leve);text-align:left;padding:7px 12px;border-radius:0 10px 10px 0;display:grid;overflow-wrap:anywhere}.sanar-1 .mao{line-height:24px}
+@media(max-width:900px){.cd-corpo,.cd-corpo.evo{grid-template-columns:minmax(0,1fr)}.cd-costura{height:20px;background:repeating-linear-gradient(90deg,transparent 0 9px,var(--capa) 9px 23px,transparent 23px 32px) 0 50%/100% 3px no-repeat}.cad-duv.lendo .cd-indice,.cad-duv.lendo .cd-costura{display:none}.cd-indice,.cd-folha{padding:16px 13px 20px}.cad-duv:not(.lendo) .cd-corpo:not(.evo) .cd-folha{order:-1}.duv-alerta{bottom:76px}}
+@media(max-width:480px){.matriz tbody td{width:44px}.matriz thead th{font-size:11.5px}}
 /* Grátis: os que mais caem de cada matéria, lado a lado */
 .por-mat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px 22px;align-items:start}
 .por-mat .abertos{gap:6px}
@@ -617,7 +658,7 @@ function api(acao, dados) {
 }
 
 /* ---------- Pontos: depois de cada registro, confere quanto entrou e comemora ---------- */
-var GANHA = ['marcarItem', 'registrarQuestoes', 'avaliarFlashcard', 'responderDuvida', 'estudarDuvida', 'corrigirErro', 'salvarDia', 'statusBase', 'revisaoFeita', 'sessaoResponder', 'sessaoEncerrar'];
+var GANHA = ['marcarItem', 'registrarQuestoes', 'avaliarFlashcard', 'responderDuvida', 'guardarDuvida', 'estudarDuvida', 'corrigirErro', 'salvarDia', 'statusBase', 'revisaoFeita', 'sessaoResponder', 'sessaoEncerrar'];
 var Jogo = {
   conferir: function (j) {
     clearTimeout(this._t);
@@ -718,7 +759,7 @@ function desenhar(carregando) {
   app.classList.toggle('min', Menu.min);
   Canto.desenhar();
   if (S.tela === 'boasvindas') { app.innerHTML = vBoasVindas(); return; }
-  var foco = document.activeElement, sel = foco && foco.closest && foco.closest('#app') && foco.dataset ? ['busca', 'dia', 'nota', 'campo', 'cad'].filter(function (k) { return foco.dataset[k] !== undefined; })[0] : '', chave = sel && foco.dataset[sel];
+  var foco = document.activeElement, sel = foco && foco.closest && foco.closest('#app') && foco.dataset ? ['busca', 'dia', 'nota', 'campo', 'cad', 'dv', 'novaduv'].filter(function (k) { return foco.dataset[k] !== undefined; })[0] : '', chave = sel && foco.dataset[sel];
   var corpo = carregando ? '<p class="carregando">Carregando…</p>' : ({
     setup: vSetup, inicio: vInicio, assunto: vAssunto, erros: vErros, flashcards: vFlashcards, area: vArea, materias: vMaterias, duvidas: vDuvidas, planejamento: vPlanejamento, questoes: vQuestoes, planos: vPlanos,
     cadastro: vCadastro, termos: vTermosNovos, aparelhos: vAparelhos, diagnostico: vSoDiagnostico, tutoriais: vTutoriais, dicas: vDicas, pedidos: vPedidos
@@ -1226,7 +1267,7 @@ function grafAnalise(a, i, anda) {
   } else {
     var m = Math.max.apply(null, a.divisao.map(function (x) { return x.pct; }).concat(1));
     h = '<div class="an-conf an-div">' + a.divisao.map(function (x, k) { return '<div><b>' + esc(x.nome) + '</b><span class="an-trilho"><i style="width:' + Math.round(x.pct / m * 100) + '%;background:' + materia(x.materiaId).cor + (anda ? ';animation-delay:' + k * 90 + 'ms' : '') + '"></i></span><span class="mini">' + x.pct + '%</span></div>'; }).join('') + '</div>';
-    leg = 'A parte do seu tempo que cada matéria leva. As horas da sua semana entram dois passos à frente.';
+    leg = 'A parte do seu tempo que cada matéria leva. ' + (a.divisao.reduce(function (s, x) { return s + x.pct; }, 0) < 99 ? 'O resto vai para simulados e revisão. ' : '') + 'As horas da sua semana entram dois passos à frente.';
   }
   function ponto(q, k) { return '<i class="' + (q.certa ? 'c' : 'e') + '" style="' + atraso(k, 900).slice(1) + '"></i>'; }
   return '<figure class="an-graf' + (anda ? ' anda' : '') + '">' + h + (i === 1 || i === 2 ? '<p class="mini an-leg"><span class="an-pontos"><i class="c"></i></span> certa <span class="an-pontos"><i class="e"></i></span> errada</p>' : '') + '<figcaption>' + leg + '</figcaption></figure>';
@@ -1352,7 +1393,7 @@ function vCaminho(h) {
     var ir = destinoItem(it), det = semMin(it.detalhe);
     return '<li class="no' + (it.feito ? ' feito' : '') + (it === vez ? ' vez' : '') + '" style="--x:' + x + 'px;--c:color-mix(in srgb,' + cor + ' 46%,#fff)">' + fio +
       '<button class="peca" ' + (ir || 'data-acao="marcar" data-id="' + it.itemId + '" data-feito="' + (it.feito ? 0 : 1) + '"') + ' aria-label="' + (ir ? 'Abrir ' : 'Marcar ') + esc(it.titulo) + '">' + i3ativ(it, 44) + '</button>' +
-      '<div class="col" style="gap:4px;min-width:0"><p class="tt">' + esc(it.titulo) + '</p><p class="row" style="gap:5px"><span class="tag" style="background:' + (COR_TIPO[it.tipo] || 'var(--neutro)') + '">' + esc(TIPO[it.tipo] || it.tipo) + '</span><span class="minutos">' + dur(it.minutos) + '</span></p>' + (det ? '<p class="mini">' + esc(det) + '</p>' : '') + '</div>' +
+      '<div class="col" style="gap:4px;min-width:0"><p class="tt">' + esc(it.titulo) + '</p><p class="row" style="gap:5px"><span class="tag" style="background:' + (COR_TIPO[it.tipo] || 'var(--neutro)') + '">' + esc(TIPO[it.tipo] || it.tipo) + '</span><span class="minutos">' + dur(it.minutos) + '</span></p>' + (it.tipo === 'duvidas' && !it.assuntoId && h.duvidas && h.duvidas.abertas && !it.feito ? vSanar(h.duvidas) : det ? '<p class="mini">' + esc(det) + '</p>' : '') + '</div>' +
       '<span class="fim">' + (ir ? '<button class="bt' + (it === vez ? ' esc' : ' peq') + '" ' + ir + '>' + (it.feito ? 'Abrir' : futuro ? 'Adiantar' : 'Começar') + '</button>' : '') +
       (futuro && !it.feito ? '<button class="xis" data-acao="tirarItem" data-id="' + it.itemId + '" aria-label="Tirar ' + esc(it.titulo) + ' deste dia" title="Passar para outro dia">×</button>' : '') +
       '<button class="check" data-acao="marcar" data-id="' + it.itemId + '" data-feito="' + (it.feito ? 0 : 1) + '" aria-pressed="' + it.feito + '" aria-label="Marcar ' + esc(it.titulo) + ' como feito">' + (it.feito ? '✓' : '') + '</button></span></li>';
@@ -1365,6 +1406,11 @@ function vCaminho(h) {
     (h.itens.length ? '<div class="col" style="gap:6px"><div class="partes" role="img" aria-label="' + pct + '% do dia feito">' + h.itens.map(function (i) { return '<i style="flex:' + i.minutos + '"' + (i.feito ? ' class="on"' : '') + '></i>'; }).join('') + '</div><p class="mini"><b>' + pct + '%</b> do dia feito. ' + (pct === 100 ? 'Dia completo, pode descansar.' : 'São ' + dur(total) + ' de estudo' + (feito ? ', faltam ' + dur(total - feito) : '') + '.') + '</p></div>' : '') +
     (lista.length ? '<ol class="caminho">' + nos + '</ol>' : vazio) +
     (h.data >= h.hoje ? '<button class="bt add" style="align-self:flex-start" data-acao="abrirMais" aria-expanded="' + !!S.ui.mais + '"><span class="mais" aria-hidden="true">+</span>Adicionar atividade ao ' + (hoje ? 'meu dia' : 'dia ' + brData(h.data)) + '</button>' + (S.ui.mais ? vAdicionar() : '') : '') + '</section>';
+}
+/** Sanar dúvidas: a sugestão com o motivo à vista, e os dois caminhos. */
+function vSanar(x) {
+  var s = x.sugeridas[0];
+  return '<div class="sanar"><p class="mini">' + x.abertas + (x.abertas === 1 ? ' dúvida esperando' : ' dúvidas esperando') + ' resposta. Eu começaria por esta:</p><button class="sanar-1" data-ir="duvidas" data-id="' + s.id + '"><span class="mao">' + esc(s.duvida) + '</span><span class="mini">' + esc(s.motivos.join('. ')) + '.</span></button><div class="row" style="gap:6px"><button class="bt peq esc" data-ir="duvidas" data-modo="sugere">Código M, me diga quais dúvidas tirar</button><button class="bt peq" data-ir="duvidas" data-modo="escolho">Eu escolho</button></div></div>';
 }
 function vRecolocada(m) { return '<p class="row" style="gap:6px"><span class="tag" style="background:var(--info)">Recolocada em novo dia</span><span class="mini">' + DIAS_NOME[new Date(m.para + 'T12:00').getDay()] + ', ' + brData(m.para) + '</span></p>'; }
 
@@ -1698,6 +1744,7 @@ function enviarResolucao(file) {
 }
 function enviarPrint(file, alvo) {
   if (alvo === 'resolucao') { enviarResolucao(file); return; }
+  if (alvo === 'respDuv') { enviarRespDuv(file); return; }
   lerArquivo(file).then(function (f) {
     var local = 'data:' + f.mime + ';base64,' + f.base64;
     var nota = S.ui.nota; // presa a esta dúvida: o envio pode terminar depois que ela já foi guardada
@@ -1801,7 +1848,7 @@ ACOES.erroRapido = function (b) {
 };
 document.addEventListener('change', function (e) {
   var t = e.target; if (!t.dataset || !t.dataset.arquivo || !t.files || !t.files[0]) return;
-  if (t.dataset.arquivo === 'erro' || t.dataset.arquivo === 'resolucao') enviarPrint(t.files[0], t.dataset.arquivo);
+  if (t.dataset.arquivo === 'erro' || t.dataset.arquivo === 'resolucao' || t.dataset.arquivo === 'respDuv') enviarPrint(t.files[0], t.dataset.arquivo);
   if (t.dataset.arquivo === 'material') lerArquivo(t.files[0]).then(function (f) { S.ui.mat.arquivo = f; avisar('Arquivo pronto: ' + f.nome); desenhar(); });
 });
 
@@ -1957,7 +2004,7 @@ function letra(v) { var m = String(v || '').trim().match(/^\(?([A-Ea-e])(?![A-Za
 function printSrc(url) {
   var loc = S.arquivos && S.arquivos[url];
   if (loc) return loc.url;
-  if (window.arquivoLocal) { window.arquivoLocal(url).then(function (x) { if (!x) return; S.arquivos = S.arquivos || {}; if (S.arquivos[url]) return; S.arquivos[url] = x; if (S.tela === 'erros') desenhar(); }); return ''; }
+  if (window.arquivoLocal) { window.arquivoLocal(url).then(function (x) { if (!x) return; S.arquivos = S.arquivos || {}; if (S.arquivos[url]) return; S.arquivos[url] = x; if (S.tela === 'erros' || S.tela === 'duvidas') desenhar(); }); return ''; }
   var m = String(url).match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/);
   return m ? 'https://drive.google.com/thumbnail?id=' + (m[1] || m[2]) + '&sz=w1000' : '';
 }
@@ -2133,6 +2180,250 @@ ACOES.causaErro = function (b) {
 };
 ACOES.salvarCorr = function (b) { var t = document.querySelector('[data-corr="' + b.dataset.id + '"]'); S.ui.passoErro = null; S.ui.corrTxt = undefined; corrigir({ id: b.dataset.id, correcao: t.value }).then(function () { avisar('Correção guardada.'); }); };
 ACOES.resolverErro = function (b) { var v = b.dataset.v === '1'; if (v) S.ui.erroAberto = null; corrigir({ id: b.dataset.id, resolvida: v }).then(function () { if (v) avisar('Questão resolvida. Ela fica guardada em Resolvidas.'); }); };
+</script>
+
+<script>
+/* ---------- Caderno de dúvidas: índice à esquerda, a dúvida aberta à direita, em quatro etapas ---------- */
+var ETAPAS_DUV = [['pergunta', 'Pergunta'], ['pesquisa', 'Pesquisa'], ['resposta', 'Resposta'], ['memoria', 'Memória']];
+function duvPor(id) { return S.duvidas && S.duvidas.lista.filter(function (d) { return d.id === id; })[0]; }
+/** O que já foi escrito e ainda não foi guardado vale mais que o que está no servidor. */
+function dvVal(d, k) { var r = (S.ui.dv || {}).r || {}; return r[k] !== undefined ? r[k] : d[k] || ''; }
+function temResposta(d) { return !!(String(d.resposta || '').trim() || d.respostaUrl || d.respostaPrint); }
+function etapaFeita(d, e) { return e === 'pergunta' ? !!(d.duvida && d.assuntoId) : e === 'pesquisa' ? d.segundos > 0 : e === 'resposta' ? temResposta(d) : d.flashcard || d.estudos > 0; }
+function etapaAgora(d) { return !d.duvida ? 'pergunta' : !temResposta(d) ? (d.segundos ? 'resposta' : 'pesquisa') : 'memoria'; }
+
+/* Tempo pesquisando a mesma dúvida. Continua contando enquanto a pessoa procura em outra tela do app. */
+var Pesquisa = {
+  t: null, el: null, ctx: null,
+  limite: function () { var v = S.boot && S.boot.config && S.boot.config.regras && Number(S.boot.config.regras.duvidaAlerta); return ((S.duvidas && S.duvidas.alerta) || v || 15) * 60; },
+  somLigado: function () { try { return localStorage.getItem('cmt_som_duvida') !== '0'; } catch (e) { return true; } },
+  comecar: function (d) {
+    if (Pesquisa.t && Pesquisa.t.id === d.id) return;
+    Pesquisa.parar();
+    var ja = d.segundos || 0, l = Pesquisa.limite();
+    Pesquisa.t = { id: d.id, nome: d.duvida || 'Dúvida em print', t0: Date.now(), ja: ja, aviso: ja < l ? l : ja + l, tela: S.tela };
+    try { var A = window.AudioContext || window.webkitAudioContext; if (A && !Pesquisa.ctx) Pesquisa.ctx = new A(); if (Pesquisa.ctx && Pesquisa.ctx.resume) Pesquisa.ctx.resume(); } catch (e) { /* sem som, fica o aviso na tela */ }
+    clearInterval(Pesquisa._i); Pesquisa._i = setInterval(Pesquisa.bater, 1000);
+  },
+  /** Com o aviso aberto e sem resposta, o relógio para depois de 10 minutos: a pessoa provavelmente saiu. */
+  seg: function () { var t = Pesquisa.t, s = Math.floor((Date.now() - t.t0) / 1000); return t.avisou ? Math.min(s, t.avisou + 600) : s; },
+  total: function () { return Pesquisa.t.ja + Pesquisa.seg(); },
+  /** Tira do relógio o que ainda não foi guardado. */
+  tirar: function (id) { var t = Pesquisa.t; if (!t || t.id !== id) return 0; var s = Pesquisa.seg(); t.ja += s; t.t0 = Date.now(); t.avisou = 0; return s; },
+  soltar: function () { clearInterval(Pesquisa._i); Pesquisa.t = null; Pesquisa.fecharAviso(); },
+  parar: function () { var t = Pesquisa.t; if (!t) return; var s = Pesquisa.tirar(t.id); Pesquisa.soltar(); if (s) api('guardarDuvida', { id: t.id, segundos: s }).then(function (r) { if (r) S.duvidas = r; }, function () {}); },
+  bater: function () {
+    if (!Pesquisa.t) return;
+    var s = Pesquisa.total(), el = $('#cronDuv b'); if (el) el.textContent = relogioTxt(s);
+    if (s >= Pesquisa.t.aviso && !Pesquisa.el) { Pesquisa.t.avisou = Pesquisa.seg(); Pesquisa.avisar(); }
+  },
+  tocar: function () {
+    var c = Pesquisa.ctx; if (!c || !Pesquisa.somLigado()) return;
+    try { [[523, 0], [659, .28]].forEach(function (n) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + n[1]; o.type = 'sine'; o.frequency.value = n[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + 1.1); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.2); }); } catch (e) { /* o aviso escrito basta */ }
+  },
+  avisar: function () {
+    var d = Pesquisa.el = document.createElement('div'); d.className = 'duv-alerta'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Tempo nesta dúvida');
+    d.innerHTML = eme(52) + '<div class="col" style="gap:8px"><b>Você está há ' + Math.round(Pesquisa.total() / 60) + ' min nesta dúvida.</b><p>“' + esc(Pesquisa.t.nome.slice(0, 90)) + '”</p><p>Se você não se dispersou, talvez não precise se aprofundar tanto. O que aconteceu?</p>' +
+      '<div class="row" style="gap:6px"><button class="bt peq" data-acao="duvRitmo" data-v="dispersei">Me dispersei</button><button class="bt peq" data-acao="duvRitmo" data-v="aprofundei">Me aprofundei demais</button><button class="bt peq" data-acao="duvRitmo" data-v="pesquisando">Ainda estou pesquisando</button></div>' + Pesquisa.botaoSom() + '</div>';
+    document.body.appendChild(d); Pesquisa.tocar();
+  },
+  botaoSom: function () { var on = Pesquisa.somLigado(); return '<button class="lk" style="align-self:flex-start" data-acao="duvSom" aria-pressed="' + on + '">' + (on ? 'Desligar o som do aviso' : 'Ligar o som do aviso') + '</button>'; },
+  fecharAviso: function () { if (Pesquisa.el) { Pesquisa.el.remove(); Pesquisa.el = null; } }
+};
+function relogioTxt(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
+ACOES.duvSom = function () {
+  try { localStorage.setItem('cmt_som_duvida', Pesquisa.somLigado() ? '0' : '1'); } catch (e) { return; }
+  if (Pesquisa.somLigado()) Pesquisa.tocar();
+  document.querySelectorAll('[data-acao=duvSom]').forEach(function (b) { b.outerHTML = Pesquisa.botaoSom(); });
+};
+ACOES.duvRitmo = function (b) {
+  var t = Pesquisa.t, v = b.dataset.v; if (!t) { Pesquisa.fecharAviso(); return; }
+  var s = Pesquisa.tirar(t.id); t.aviso = t.ja + Pesquisa.limite(); Pesquisa.fecharAviso();
+  if (v === 'aprofundei') Pesquisa.soltar();
+  api('guardarDuvida', { id: t.id, segundos: s, ritmo: v }).then(function (r) {
+    if (r) S.duvidas = r;
+    avisar({ dispersei: 'Acontece. Volte só à pergunta e deixe uma aba aberta.', aprofundei: 'Então feche: escreva a resposta em três linhas.', pesquisando: 'Combinado. Aviso de novo se passar do tempo.' }[v], 6000);
+    if (S.tela !== 'duvidas') return;
+    if (v === 'aprofundei' && S.ui.dv && S.ui.dv.id === t.id) S.ui.dv.passo = 'resposta';
+    desenhar();
+  }, function () {});
+};
+
+/* ---------- Tela ---------- */
+function vDuvidas() {
+  var D = S.duvidas, u = S.ui, n = D.evolucao.abertas, aberta = u.dv && duvPor(u.dv.id);
+  if (u.id && !u.dv && duvPor(u.id)) { u.dv = { id: u.id, passo: etapaAgora(duvPor(u.id)), r: {} }; aberta = duvPor(u.id); }
+  var topo = cabeca('balao', 'Caderno de dúvidas', (n ? n + (n === 1 ? ' esperando resposta. ' : ' esperando resposta. ') : 'Nenhuma esperando resposta. ') + 'Hoje você já estudou ' + D.hoje + '.',
+    '<div class="situacao" role="group" aria-label="O que ver"><button data-acao="duvVista" data-v="" aria-pressed="' + !u.evo + '"><b>' + D.lista.length + '</b>Caderno</button><button data-acao="duvVista" data-v="1" aria-pressed="' + !!u.evo + '"><b>' + D.evolucao.sanadas + '</b>Minha evolução</button></div><button class="bt esc" data-acao="duvNova" aria-expanded="' + !!u.nova + '">Anotar uma dúvida</button>');
+  if (u.evo) return topo + vEvolucaoDuv(D.evolucao);
+  return topo + '<section class="cad-duv' + (aberta || u.nova ? ' lendo' : '') + '">' + vAbasDuv(D) + '<div class="cd-corpo">' + vIndiceDuv(D, aberta) + '<div class="cd-costura" aria-hidden="true"></div><div class="cd-folha">' + (u.nova ? vNovaDuv() : aberta ? vFolhaDuv(aberta) : vEscolherDuv(D)) + '</div></div></section>';
+}
+function vAbasDuv(D) {
+  var m = S.ui.matDuv || S.ui.materia || '', mats = S.boot.conteudo.materias.filter(function (x) { return D.lista.some(function (d) { return d.materiaId === x.id; }); });
+  var aba = function (id, nome, cor) { return '<button style="--cor:' + cor + '" data-acao="matDuv" data-v="' + id + '" aria-pressed="' + (m === id) + '">' + esc(nome) + '</button>'; };
+  return '<nav class="cd-abas" aria-label="Matérias">' + aba('', 'Todas', 'var(--neutro)') + mats.map(function (x) { return aba(x.id, x.nome, x.cor); }).join('') + '</nav>';
+}
+function listaDuv() { var m = S.ui.matDuv || S.ui.materia || ''; return filtrarDuv(S.duvidas.lista, S.ui.fDuv || 'abertas').filter(function (d) { return !m || d.materiaId === m; }); }
+function vIndiceDuv(D, aberta) {
+  var f = S.ui.fDuv || 'abertas', l = listaDuv();
+  return '<div class="cd-indice"><div class="row" style="gap:4px">' + FILTRO_DUV.map(function (x) { return '<button class="chip" data-acao="fDuv" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + ' ' + filtrarDuv(D.lista, x[0]).length + '</button>'; }).join('') + '</div>' +
+    (l.length ? '<ol class="cd-linhas">' + l.map(function (d) {
+      var st = STATUS_DUVIDA[d.status] || STATUS_DUVIDA.aberta;
+      return '<li><button data-acao="duvAbrir" data-id="' + d.id + '" aria-current="' + !!(aberta && aberta.id === d.id) + '"><span class="q' + (duvAberta(d) ? '' : ' ok') + '" aria-hidden="true">' + (duvAberta(d) ? '?' : '✓') + '</span><span><span class="mao">' + esc(d.duvida || 'Dúvida em print') + '</span><span class="mini">' + esc(d.assunto || 'Sem assunto') + ', ' + st[0].toLowerCase() + (d.segundos ? ', ' + Math.max(1, Math.round(d.segundos / 60)) + ' min de pesquisa' : '') + '</span></span></button></li>';
+    }).join('') + '</ol>' : '<p class="mao">' + (D.lista.length ? 'Nada por aqui.' : 'Seu caderno está em branco.') + '</p><p class="sub">' + (D.lista.length ? 'Troque o filtro ou a matéria.' : 'Travou em algo? Anote a pergunta agora e procure a resposta depois.') + '</p>') + '</div>';
+}
+
+/** Dois caminhos: o Código M sugere, com o motivo à vista, ou a pessoa escolhe no índice. */
+function sugeridasDuv() { var m = S.ui.matDuv || S.ui.materia || ''; return S.duvidas.lista.filter(function (d) { return d.matriz && (!m || d.materiaId === m); }).sort(function (a, b) { return b.matriz.pontos - a.matriz.pontos || (a.matriz.em < b.matriz.em ? -1 : 1); }); }
+function vEscolherDuv(D) {
+  var l = sugeridasDuv(), modo = S.ui.modo || '';
+  if (!l.length) return '<div class="cd-vazio">' + eme(72, 'feliz') + '<h2>Nenhuma dúvida em aberto</h2><p class="sub">Anote a próxima assim que ela aparecer. Uma pergunta bem escrita já é metade da resposta.</p></div>';
+  var topo = '<h2>Qual dúvida tirar agora?</h2><div class="cd-caminhos"><button class="bt esc" data-acao="duvModoCentral" data-v="sugere" aria-pressed="' + (modo === 'sugere') + '">Código M, me diga quais dúvidas tirar</button><button class="bt" data-acao="duvModoCentral" data-v="escolho" aria-pressed="' + (modo === 'escolho') + '">Eu escolho</button></div>';
+  if (modo === 'escolho') return topo + '<p>Toque em uma pergunta do índice para abrir. Dá para filtrar pela matéria nas abas de cima.</p>';
+  if (modo !== 'sugere') return topo + '<p class="sub">Para escolher, eu cruzo três coisas: se a dúvida é de conceito, se o assunto está entre os que mais caem e se ele é base para outros.</p>';
+  var sim = function (v) { return '<td>' + (v ? '<b class="sim">✓<span class="so-leitor"> sim</span></b>' : '<span class="nao" aria-label="não">–</span>') + '</td>'; };
+  return topo + '<table class="matriz"><caption class="so-leitor">Por que tirar cada dúvida</caption><thead><tr><th scope="col">Nesta ordem</th><th scope="col">Cai muito</th><th scope="col">Conceito</th><th scope="col">É base</th></tr></thead><tbody>' + l.slice(0, 5).map(function (d, i) {
+    var x = d.matriz; return '<tr><th scope="row"><button data-acao="duvAbrir" data-id="' + d.id + '"><b>' + (i + 1) + '.</b> <span><span class="mao">' + esc(d.duvida || 'Dúvida em print') + '</span><span class="mini">' + esc(x.motivos.join('. ')) + '.</span></span></button></th>' + sim(x.cai) + sim(x.conceito) + sim(x.base) + '</tr>';
+  }).join('') + '</tbody></table><button class="bt esc" style="align-self:flex-start" data-acao="duvAbrir" data-id="' + l[0].id + '">Começar pela primeira</button>';
+}
+
+/** A dúvida aberta. */
+function vFolhaDuv(d) {
+  var v = S.ui.dv, st = STATUS_DUVIDA[d.status] || STATUS_DUVIDA.aberta, passo = v.passo;
+  var corpo = {
+    pergunta: function () {
+      S.ui.busca = S.ui.busca || {}; if (!S.ui.busca.dv) S.ui.busca.dv = { id: d.assuntoId || '', txt: assuntoNome(d.assuntoId) };
+      return '<label class="lb">O que exatamente você não entendeu?<textarea class="pauta" rows="3" data-dv="duvida" placeholder="Escreva uma pergunta só">' + esc(dvVal(d, 'duvida')) + '</textarea></label><p class="mini">Comece com por que, como ou qual a diferença. Pergunta curta é mais fácil de responder.</p>' +
+        (d.printUrl ? '<button class="lk" style="align-self:flex-start" data-acao="verPrint" data-url="' + esc(d.printUrl) + '">Ver o print da dúvida</button>' : '') +
+        '<div class="row" style="gap:6px" role="radiogroup" aria-label="Que tipo de dúvida é">' + TIPOS_NOTA.map(function (t) { return '<button class="chip" role="radio" aria-checked="' + (dvVal(d, 'tipo') === t[0]) + '" data-acao="dvTipo" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' + campoAssunto('dv', 'Assunto') +
+        '<label class="lb">O que eu já sei sobre isso<textarea class="in" rows="2" data-dv="tentativa" placeholder="Tente responder antes de pesquisar">' + esc(dvVal(d, 'tentativa')) + '</textarea></label><button class="bt esc" style="align-self:flex-start" data-acao="dvGuardar" data-v="pesquisa">Guardar e pesquisar</button>';
+    },
+    pesquisa: function () {
+      var on = Pesquisa.t && Pesquisa.t.id === d.id, l = Math.round(Pesquisa.limite() / 60);
+      return '<div id="cronDuv" class="cron bom">' + ic('relogio') + '<b role="timer">' + relogioTxt(on ? Pesquisa.total() : d.segundos) + '</b><button class="bt peq" data-acao="dvTempo">' + (on ? 'Pausar' : d.segundos ? 'Continuar' : 'Iniciar tempo') + '</button><span>A meta é responder em até ' + l + ' min.</span></div>' + Pesquisa.botaoSom() +
+        '<p>Procure uma fonte só: a sua aula, o livro ou a apostila. Pare quando conseguir explicar com as suas palavras.</p>' + vEnemDuv(d) + '<button class="bt esc" style="align-self:flex-start" data-acao="dvPasso" data-v="resposta">Já achei, vou responder</button>';
+    },
+    resposta: function () {
+      var r = v.print || {}, s = d.respostaPrint && printSrc(d.respostaPrint);
+      return '<label class="lb">Explique com as suas palavras<textarea class="pauta" rows="4" data-dv="resposta" placeholder="Em três linhas, como você contaria para um amigo">' + esc(dvVal(d, 'resposta')) + '</textarea></label>' +
+        '<label class="lb">Ou cole o link da resposta<input class="in" type="url" inputmode="url" data-dv="respostaUrl" value="' + esc(dvVal(d, 'respostaUrl')) + '" placeholder="https://"></label>' + (/^https?:\/\//i.test(d.respostaUrl) ? '<a class="mini" target="_blank" rel="noopener noreferrer" href="' + esc(d.respostaUrl) + '">Abrir o link guardado</a>' : '') +
+        '<div class="row"><div class="colar" tabindex="0" data-colar="respDuv" style="flex:1 1 200px">' + (r.enviando ? 'Guardando o print no seu Drive…' : s ? '<img data-print src="' + esc(s) + '" alt="Print da resposta">' : d.respostaPrint ? 'Print guardado no seu Drive' : 'Clique aqui e cole o print da resposta') + '</div><label class="bt">Escolher uma foto<input type="file" accept="image/*" data-arquivo="respDuv" hidden></label></div>' +
+        (d.respostaPrint ? '<div class="row"><button class="lk" data-acao="verPrint" data-url="' + esc(d.respostaPrint) + '">Abrir o print</button><button class="lk" data-acao="dvTirarPrint">Tirar o print</button></div>' : '') +
+        '<div class="row"><button class="bt esc" data-acao="dvFechar" data-v="sanada">Guardar como sanada</button><button class="bt" data-acao="dvFechar" data-v="aprofundar">Ainda quero aprofundar</button></div>';
+    },
+    memoria: function () {
+      var prox = sugeridasDuv().filter(function (x) { return x.id !== d.id; })[0];
+      return (d.flashcard ? '<p class="marcado">Esta dúvida já virou flashcard. Ela volta nos seus dias de revisão.</p>' : '<p>Vire flashcard para a resposta não se perder. Você pode encurtar os dois lados.</p><label class="lb">Frente<textarea class="in" rows="2" data-dv="frente">' + esc((v.r.frente !== undefined ? v.r.frente : d.duvida) || '') + '</textarea></label><label class="lb">Verso<textarea class="in" rows="3" data-dv="verso">' + esc((v.r.verso !== undefined ? v.r.verso : d.resposta) || '') + '</textarea></label><button class="bt esc" style="align-self:flex-start" data-acao="dvCartao">Virar flashcard</button>') +
+        (d.resposta && !duvAberta(d) ? '<div class="branco col"><b>Lembra sem olhar?</b>' + (v.ver ? '<p style="white-space:pre-wrap">' + esc(d.resposta) + '</p><div class="row" style="gap:6px"><button class="bt peq ok" data-acao="duvLembrei" data-id="' + d.id + '" data-v="1">Lembrei</button><button class="bt peq" data-acao="duvLembrei" data-id="' + d.id + '" data-v="0">Ainda não lembro</button></div>' : '<button class="bt peq" style="align-self:flex-start" data-acao="dvVer">Mostrar resposta</button>') + '</div>' : '') +
+        (prox ? '<button class="bt" style="align-self:flex-start" data-acao="duvAbrir" data-id="' + prox.id + '">Ir para a próxima dúvida</button>' : '');
+    }
+  };
+  return '<div class="row"><button class="bt peq" data-acao="duvAbrir" data-id="">Fechar</button><span class="tag" style="background:' + st[1] + '">' + st[0] + '</span><span class="mini" style="flex:1">Anotada em ' + brData(d.em) + '</span></div><p class="cd-pergunta mao">' + esc(d.duvida || 'Dúvida em print') + '</p>' +
+    (d.matriz && d.matriz.pontos ? '<p class="mini"><b>Por que tirar esta:</b> ' + esc(d.matriz.motivos.join('. ')) + '.</p>' : '') +
+    '<ol class="cd-etapas">' + ETAPAS_DUV.map(function (e, i) { var ok = etapaFeita(d, e[0]); return '<li' + (ok ? ' class="on"' : '') + '><button data-acao="dvPasso" data-v="' + e[0] + '"' + (passo === e[0] ? ' aria-current="step"' : '') + '><span class="et" aria-hidden="true">' + (ok ? '✓' : i + 1) + '</span>' + e[1] + (ok ? '<span class="so-leitor"> (feita)</span>' : '') + '</button></li>'; }).join('') + '</ol><div class="col cd-passo">' + corpo[passo]() + '</div>';
+}
+
+function vEnemDuv(d) {
+  var v = S.ui.dv, r = v.enem;
+  if (!recurso('bancoQuestoes')) return '';
+  return '<div class="cd-enem col"><b>Isso já apareceu no ENEM?</b><label class="lb">Palavras-chave da dúvida<input class="in" data-dvpal value="' + esc(v.pal !== undefined ? v.pal : (d.palavras || []).join(', ')) + '"></label><button class="bt" style="align-self:flex-start" data-acao="dvEnem"' + (v.buscando ? ' disabled' : '') + '>' + (v.buscando ? 'Procurando…' : 'Procurar nas questões do ENEM') + '</button>' +
+    (!r ? '' : !r.total ? '<p role="status">Nenhuma das questões do ENEM já liberadas aqui fala disso. ' + (r.fora ? (r.fora === 1 ? 'Há 1 em um assunto' : 'Há ' + r.fora + ' em assuntos') + ' de outros planos.' : 'Tente uma palavra mais geral.') + '</p>'
+      : '<p role="status"><b>' + r.total + (r.total === 1 ? ' questão' : ' questões') + '</b> do ENEM já ' + (r.total === 1 ? 'liberada aqui fala' : 'liberadas aqui falam') + ' disso.' + (r.fora ? ' Mais ' + r.fora + ' em assuntos de outros planos.' : '') + '</p><ul class="cd-achados">' + r.lista.map(function (q) { return '<li><b>' + sigla(q.materiaId) + ' ' + esc(q.assunto) + '</b><p>' + esc(q.trecho) + '</p></li>'; }).join('') + '</ul><button class="bt esc" style="align-self:flex-start" data-acao="dvTreinar">Treinar ' + (r.total === 1 ? 'esta questão' : 'com estas questões') + '</button><p class="mini">O treino conta no seu limite de questões do dia.</p>') + '</div>';
+}
+
+function vNovaDuv() {
+  var n = S.ui.nova;
+  return '<div class="row"><h2 style="flex:1">Nova dúvida</h2><button class="bt peq" data-acao="duvNova">Cancelar</button></div><label class="lb">O que exatamente você não entendeu?<textarea class="pauta" rows="3" data-novaduv="duvida" placeholder="Escreva uma pergunta só">' + esc(n.duvida || '') + '</textarea></label><p class="mini">Exemplo: por que o gelo flutua na água?</p>' + campoAssunto('novaDuv', 'Assunto (opcional)') +
+    '<div class="row" style="gap:6px" role="radiogroup" aria-label="Que tipo de dúvida é">' + TIPOS_NOTA.map(function (t) { return '<button class="chip" role="radio" aria-checked="' + ((n.tipo || 'curiosidade') === t[0]) + '" data-acao="novaTipo" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<label class="lb">O que eu já sei sobre isso<textarea class="in" rows="2" data-novaduv="tentativa">' + esc(n.tentativa || '') + '</textarea></label><div class="row"><button class="bt esc" data-acao="novaGuardar" data-v="1">Guardar e pesquisar agora</button><button class="bt" data-acao="novaGuardar" data-v="">Guardar para depois</button></div>';
+}
+
+/* ---------- Evolução ---------- */
+function vEvolucaoDuv(e) {
+  var max = Math.max.apply(null, e.semanas.map(function (s) { return Math.max(s.anotadas, s.sanadas); }).concat(1)), r = e.ritmos, nr = r.dispersei + r.aprofundei + r.pesquisando;
+  var col = function (n, c) { return '<i class="' + c + '" style="height:' + Math.round(n / max * 100) + '%"></i>'; };
+  var frase = !e.total ? 'Anote a primeira dúvida e eu passo a mostrar o seu caminho aqui.' : 'Você sanou <b>' + e.sanadas + ' de ' + e.total + '</b>' + (e.total === 1 ? ' dúvida.' : ' dúvidas.') + (e.tempoMedio ? ' Costuma levar <b>' + e.tempoMedio + ' min</b> em cada uma.' : '');
+  return '<section class="cad-duv"><div class="cd-corpo evo"><div class="cd-indice"><h2>Minha evolução</h2><p>' + frase + '</p>' +
+    (e.total ? '<figure class="cd-graf"><figcaption><b>Últimas 6 semanas</b><span class="row mini" style="gap:12px"><span><i class="an"></i>Anotadas</span><span><i class="sa"></i>Sanadas</span></span></figcaption><div class="cd-cols">' + e.semanas.map(function (s) { return '<div role="img" aria-label="Semana de ' + brData(s.de) + ': ' + s.anotadas + ' anotadas, ' + s.sanadas + ' sanadas"><span class="n">' + s.anotadas + ' / ' + s.sanadas + '</span><span class="par">' + col(s.anotadas, 'an') + col(s.sanadas, 'sa') + '</span><span class="mini">' + brData(s.de).slice(0, 5) + '</span></div>'; }).join('') + '</div></figure>' : '') +
+    (e.porMateria.length ? '<h3>Em aberto por matéria</h3><ul class="cd-mats">' + e.porMateria.map(function (m) { var x = materia(m.materiaId); return '<li><span>' + esc(x.nome) + '</span><span class="tr"><i style="width:' + Math.round(m.n / e.porMateria[0].n * 100) + '%;background:' + x.cor + '"></i></span><b>' + m.n + '</b></li>'; }).join('') + '</ul>' : '') +
+    (nr ? '<h3>Quando passou do tempo</h3><p>' + [[r.pesquisando, 'ainda pesquisava'], [r.aprofundei, 'se aprofundou demais'], [r.dispersei, 'se dispersou']].filter(function (x) { return x[0]; }).map(function (x) { return '<b>' + x[0] + (x[0] === 1 ? ' vez' : ' vezes') + '</b> você ' + x[1]; }).join(', ') + '.</p>' : '') + '</div><div class="cd-costura" aria-hidden="true"></div><div class="cd-folha">' +
+    '<h2>O que fazer agora</h2>' + (e.indicacoes.length ? '<ul class="cd-ind">' + e.indicacoes.map(function (x) { return '<li><span>' + esc(x.texto) + '</span>' + (x.botao ? '<button class="bt peq" data-acao="duvInd" data-k="' + x.acao + '" data-id="' + esc(x.id) + '">' + esc(x.botao) + '</button>' : '') + '</li>'; }).join('') + '</ul>' : '<p>' + (e.abertas ? 'Está tudo em ordem. Tire uma dúvida por dia para não acumular.' : e.total ? 'Nenhuma dúvida parada. Continue anotando as que surgirem.' : 'Comece anotando uma dúvida do que você estudou hoje.') + '</p>') +
+    '<h2>Prêmios das dúvidas</h2><div class="medalhas">' + e.premios.map(function (c) { return '<div class="medalha' + (c.ok ? '' : ' nao') + '">' + i3(c.icone, 60) + '<b>' + esc(c.nome) + '</b><span class="mini">' + esc(c.como) + '</span>' + (c.ok ? '<span class="tag" style="background:var(--bom)">Conquistado</span>' : '<span class="mini"><b>' + c.n + ' de ' + c.meta + '</b></span>') + '</div>'; }).join('') + '</div></div></div></section>';
+}
+
+/* ---------- Ações ---------- */
+document.addEventListener('input', function (e) {
+  var x = e.target.dataset; if (!x) return;
+  if (x.dv && S.ui.dv) S.ui.dv.r[x.dv] = e.target.value;
+  if (x.dvpal !== undefined && S.ui.dv) S.ui.dv.pal = e.target.value;
+  if (x.novaduv && S.ui.nova) S.ui.nova[x.novaduv] = e.target.value;
+});
+/** Guarda o que mudou. O que a pessoa escrever enquanto o envio acontece não se perde. */
+function dvSalvar(extra) {
+  var v = S.ui.dv, d = duvPor(v.id), envio = {}, p = { id: v.id };
+  ['duvida', 'tentativa', 'tipo', 'resposta', 'respostaUrl'].forEach(function (k) { if (v.r[k] !== undefined && v.r[k] !== (d[k] || '')) p[k] = envio[k] = v.r[k]; });
+  var b = (S.ui.busca || {}).dv; if (b && v.passo === 'pergunta' && b.id !== (d.assuntoId || '') && (b.id || !b.txt)) p.assuntoId = b.id;
+  Object.assign(p, extra || {}); var s = Pesquisa.tirar(v.id); if (s) p.segundos = s;
+  if (Object.keys(p).length === 1) return Promise.resolve();
+  return api('guardarDuvida', p).then(function (r) { if (r) S.duvidas = r; Object.keys(envio).forEach(function (k) { if (v.r[k] === envio[k]) delete v.r[k]; }); }, function (e) { if (s && Pesquisa.t && Pesquisa.t.id === v.id) { Pesquisa.t.ja -= s; Pesquisa.t.t0 -= s * 1000; } throw e; });
+}
+function dvIr(passo) {
+  var v = S.ui.dv, d = duvPor(v.id); v.passo = passo; v.ver = false; if (S.ui.busca) delete S.ui.busca.dv;
+  if ((passo === 'pesquisa' || passo === 'resposta') && duvAberta(d)) Pesquisa.comecar(d);
+  desenhar();
+}
+var nada = function () {};
+ACOES.duvVista = function (b) { S.ui.evo = b.dataset.v; desenhar(); };
+ACOES.matDuv = function (b) { S.ui.matDuv = b.dataset.v; S.ui.materia = ''; desenhar(); };
+ACOES.duvModoCentral = function (b) { S.ui.modo = b.dataset.v; desenhar(); };
+ACOES.duvAbrir = function (b) {
+  var id = b.dataset.id, u = S.ui, vai = function () { if (S.ui !== u) return; if (Pesquisa.t && Pesquisa.t.id !== id) Pesquisa.parar(); u.id = ''; u.nova = null; u.evo = ''; if (u.busca) delete u.busca.dv; u.dv = id && duvPor(id) ? { id: id, passo: etapaAgora(duvPor(id)), r: {} } : null; desenhar(); var c = $('.cad-duv'); if (c && window.innerWidth < 900) c.scrollIntoView({ block: 'start' }); };
+  if (u.dv && duvPor(u.dv.id)) dvSalvar().then(vai, nada); else vai();
+};
+ACOES.dvPasso = function (b) { dvSalvar().then(function () { dvIr(b.dataset.v); }, nada); };
+ACOES.dvGuardar = ACOES.dvPasso;
+ACOES.dvTipo = function (b) { S.ui.dv.r.tipo = b.dataset.v; desenhar(); };
+ACOES.dvTempo = function () { var v = S.ui.dv; if (Pesquisa.t && Pesquisa.t.id === v.id) dvSalvar().then(function () { Pesquisa.soltar(); desenhar(); }, nada); else { Pesquisa.comecar(duvPor(v.id)); desenhar(); } };
+ACOES.dvEnem = function () {
+  var v = S.ui.dv, d = duvPor(v.id), p = v.pal !== undefined ? v.pal : (d.palavras || []).join(', ');
+  if (!p.trim()) { avisar('Escreva pelo menos uma palavra-chave.'); return; }
+  v.buscando = true; desenhar();
+  api('buscarNoEnem', { palavras: p }).then(function (r) { v.buscando = false; v.enem = r; if (S.ui.dv === v) desenhar(); }, function () { v.buscando = false; if (S.ui.dv === v) desenhar(); });
+};
+ACOES.dvTreinar = function () { var v = S.ui.dv, ids = v.enem.ids; dvSalvar().then(function () { Pesquisa.parar(); ir('questoes', { modo: 'livre', f: { materiaId: '', assuntoId: '', ids: ids }, qtd: { livre: Math.min(5, ids.length) } }); }, nada); };
+ACOES.dvFechar = function (b) {
+  var v = S.ui.dv, d = duvPor(v.id), st = b.dataset.v;
+  if (v.print && v.print.enviando) { avisar('Espere o print terminar de subir.'); return; }
+  if (st === 'sanada' && !dvVal(d, 'resposta').trim() && !dvVal(d, 'respostaUrl').trim() && !d.respostaPrint) { avisar('Guarde a resposta antes: texto, link ou print.'); return; }
+  dvSalvar({ status: st, tela: 'duvidas' }).then(function () { if (Pesquisa.t && Pesquisa.t.id === v.id) Pesquisa.soltar(); avisar(st === 'sanada' ? 'Dúvida sanada. Contou como estudo de hoje.' : 'Guardada para aprofundar.'); if (S.ui.dv === v) { v.passo = 'memoria'; desenhar(); } }, nada);
+};
+ACOES.dvTirarPrint = function () { dvSalvar({ respostaPrint: '' }).then(function () { desenhar(); }, nada); };
+ACOES.dvVer = function () { S.ui.dv.ver = true; desenhar(); };
+ACOES.dvCartao = function () {
+  var v = S.ui.dv, d = duvPor(v.id), f = v.r.frente !== undefined ? v.r.frente : d.duvida, x = v.r.verso !== undefined ? v.r.verso : d.resposta;
+  if (!String(f || '').trim() || !String(x || '').trim()) { avisar('Preencha a frente e o verso.'); return; }
+  if (v.virando) return; v.virando = true;
+  dvSalvar({ flashcard: true, frente: f, verso: x }).then(function () { v.virando = false; avisar('Virou flashcard. Ele já aparece na sua revisão.'); if (S.ui.dv === v) desenhar(); }, function () { v.virando = false; });
+};
+ACOES.duvInd = function (b) { if (b.dataset.k === 'abrir') ACOES.duvAbrir(b); else { S.ui.evo = ''; S.ui.matDuv = b.dataset.id; S.ui.fDuv = 'abertas'; S.ui.dv = null; desenhar(); } };
+ACOES.duvNova = function () { var u = S.ui, vai = function () { if (Pesquisa.t && !u.nova) Pesquisa.parar(); u.nova = u.nova ? null : {}; u.dv = null; u.id = ''; u.evo = ''; if (u.busca) delete u.busca.novaDuv; desenhar(); }; if (u.dv && duvPor(u.dv.id)) dvSalvar().then(vai, nada); else vai(); };
+ACOES.novaTipo = function (b) { S.ui.nova.tipo = b.dataset.v; desenhar(); };
+ACOES.novaGuardar = function (b) {
+  var n = S.ui.nova, u = S.ui; if (n.indo) return;
+  if (!String(n.duvida || '').trim()) { avisar('Escreva a dúvida primeiro.'); return; }
+  n.indo = true;
+  api('salvarDuvida', { duvida: n.duvida, tentativa: n.tentativa || '', tipo: n.tipo || 'curiosidade', assuntoId: buscaVal('novaDuv'), status: 'guardada', tela: 'duvidas' }).then(function (r) {
+    if (!r) return; S.duvidas = r; if (S.ui !== u) return;
+    u.nova = b.dataset.v ? null : {}; if (u.busca) delete u.busca.novaDuv; avisar(b.dataset.v ? 'Dúvida guardada.' : 'Dúvida guardada. Pode escrever a próxima.');
+    if (b.dataset.v) { u.dv = { id: r.nova, r: {} }; dvIr('pesquisa'); } else desenhar();
+  }, function () { n.indo = false; });
+};
+function enviarRespDuv(file) {
+  var v = S.ui.dv; if (!v) return; var d = duvPor(v.id); v.print = { enviando: true }; desenhar();
+  lerArquivo(file).then(function (f) { return api('enviarImagem', { base64: f.base64, mime: f.mime, prefixo: 'Resposta de dúvida', assuntoId: d.assuntoId || '' }); })
+    .then(function (r) { v.print = {}; if (S.ui.dv === v) return dvSalvar({ respostaPrint: r.url }); return api('guardarDuvida', { id: v.id, respostaPrint: r.url }).then(function (x) { S.duvidas = x; }); })
+    .then(function () { avisar('Print guardado no seu Drive.'); if (S.ui.dv === v) desenhar(); }, function () { v.print = {}; if (S.ui.dv === v) desenhar(); });
+}
 </script>
 
 <script>
@@ -2358,13 +2649,14 @@ function vDuvida(d, comAssunto) {
     '<div class="row" style="gap:6px"><button class="bt peq" data-acao="duvModo" data-id="' + d.id + '" data-m="responder" aria-expanded="' + (modo === 'responder') + '">' + (d.resposta ? 'Editar resposta' : 'Responder') + '</button>' +
     (d.resposta ? '<button class="bt peq" data-acao="duvModo" data-id="' + d.id + '" data-m="estudar" aria-expanded="' + (modo === 'estudar') + '">Estudar</button>' : '') + '</div>' + corpo + '</li>';
 }
-function trocarDuv(r) { if (S.tela === 'assunto') S.assunto = r; else S.duvidas = r; S.ui.duv = {}; desenhar(); }
+function trocarDuv(r) { if (S.tela === 'assunto') S.assunto = r; else { S.duvidas = r; if (S.ui.dv) S.ui.dv.ver = false; } S.ui.duv = {}; desenhar(); }
 document.addEventListener('input', function (e) { if (e.target.dataset && e.target.dataset.duvresp !== undefined) S.ui.duv.txt = e.target.value; });
-ACOES.duvModo = function (b) { var u = S.ui.duv || {}; S.ui.duv = u.id === b.dataset.id && u.modo === b.dataset.m ? {} : { id: b.dataset.id, modo: b.dataset.m }; desenhar(); var t = $('[data-duvresp]'); if (t) t.focus(); };
+ACOES.duvModo = function (b) { var u = S.ui.duv || {}; S.ui.duv = u.id === b.dataset.id && u.modo === b.dataset.m ? {} : { id: b.dataset.id, modo: b.dataset.m }; desenhar(); var t = $('[data-duvresp]'); if (t) t.focus(); var d = S.tela === 'assunto' && S.assunto.duvidas.filter(function (x) { return x.id === S.ui.duv.id; })[0]; if (d && S.ui.duv.modo === 'responder' && duvAberta(d)) Pesquisa.comecar(d); };
 ACOES.duvVer = function () { S.ui.duv.ver = true; desenhar(); };
 ACOES.duvSalvar = function (b) {
   var t = $('[data-duvresp]').value;
   if (!t.trim()) { avisar('Escreva a resposta primeiro.'); return; }
+  if (Pesquisa.t && Pesquisa.t.id === b.dataset.id) Pesquisa.parar();
   api('responderDuvida', { id: b.dataset.id, resposta: t, aprofundar: !!b.dataset.apro, tela: S.tela }).then(function (r) { trocarDuv(r); avisar(b.dataset.apro ? 'Guardada para aprofundar.' : 'Dúvida sanada. Contou como estudo de hoje.'); });
 };
 ACOES.duvLembrei = function (b) { api('estudarDuvida', { id: b.dataset.id, lembrou: b.dataset.v === '1', tela: S.tela }).then(function (r) { trocarDuv(r); avisar('Contou como estudo de hoje.'); }); };
@@ -2377,29 +2669,6 @@ function secDuvidas(d) {
     (l.length ? '<ul class="lista" style="gap:0;max-height:460px;overflow:auto">' + l.map(function (x) { return vDuvida(x); }).join('') + '</ul>' : '<p class="mini">' + (d.duvidas.length ? 'Nenhuma com esse filtro.' : 'Nenhuma ainda. O que você anotar enquanto estuda aparece aqui.') + '</p>') + '</section>';
 }
 ACOES.fDuv = function (b) { S.ui.fDuv = b.dataset.v; desenhar(); };
-
-/** Central: tudo em uma fila só, para parar e resolver. */
-function vDuvidas() {
-  var D = S.duvidas, f = S.ui.fDuv || 'abertas', m = S.ui.matDuv || '';
-  var l = filtrarDuv(D.lista, f).filter(function (d) { return !m || d.materiaId === m; });
-  var n = filtrarDuv(D.lista, 'abertas').length, mats = S.boot.conteudo.materias.filter(function (x) { return D.lista.some(function (d) { return d.materiaId === x.id; }); });
-  var fila = S.ui.fila, corpo;
-  if (fila) {
-    var atual = D.lista.filter(function (d) { return d.id === fila.ids[fila.i]; })[0];
-    if (!atual) corpo = '<section class="glass pad col"><h2>Fila terminada</h2><p class="sub">Você passou por ' + fila.ids.length + (fila.ids.length === 1 ? ' dúvida.' : ' dúvidas.') + '</p><button class="bt" style="align-self:flex-start" data-acao="filaFim">Voltar para a lista</button></section>';
-    else {
-      if ((S.ui.duv || {}).id !== atual.id) S.ui.duv = { id: atual.id, modo: 'responder' };
-      corpo = '<section class="glass pad col" style="max-width:720px"><div class="row"><h2 style="flex:1">Dúvida ' + (fila.i + 1) + ' de ' + fila.ids.length + '</h2><button class="bt peq" data-acao="filaProx">Pular</button><button class="bt peq" data-acao="filaFim">Sair</button></div><ul class="lista">' + vDuvida(atual, true) + '</ul></section>';
-    }
-  } else corpo = '<section class="glass pad col"><div class="row" style="gap:4px">' + FILTRO_DUV.map(function (x) { return '<button class="chip" data-acao="fDuv" data-v="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + ' ' + filtrarDuv(D.lista, x[0]).length + '</button>'; }).join('') +
-    (mats.length > 1 ? '<select class="in" style="width:auto" data-matduv aria-label="Matéria"><option value="">Todas as matérias</option>' + mats.map(function (x) { return '<option value="' + x.id + '"' + (m === x.id ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') + '</select>' : '') + '</div>' +
-    (l.length ? '<ul class="lista" style="gap:0">' + l.map(function (d) { return vDuvida(d, true); }).join('') + '</ul>' : '<p class="sub">' + (D.lista.length ? 'Nenhuma dúvida com esse filtro.' : 'Nenhuma dúvida ainda. Anote as suas na página de cada assunto, enquanto estuda.') + '</p>') + '</section>';
-  return cabeca('balao', 'Central de dúvidas', (n ? n + ' esperando resposta. ' : 'Nenhuma esperando resposta. ') + 'Hoje você já estudou ' + D.hoje + '.', n && !fila ? '<button class="bt esc" data-acao="filaIni">Resolver uma por uma</button>' : '') + corpo;
-}
-document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.matduv !== undefined) { S.ui.matDuv = e.target.value; desenhar(); } });
-ACOES.filaIni = function () { var m = S.ui.matDuv || ''; S.ui.fila = { i: 0, ids: filtrarDuv(S.duvidas.lista, 'abertas').filter(function (d) { return !m || d.materiaId === m; }).map(function (d) { return d.id; }) }; desenhar(); };
-ACOES.filaProx = function () { S.ui.fila.i++; S.ui.duv = {}; desenhar(); };
-ACOES.filaFim = function () { S.ui.fila = null; S.ui.duv = {}; desenhar(); };
 
 /* ---------- Planejamento ---------- */
 var HUMORES = [['energia', 'Com energia'], ['bem', 'Bem'], ['cansaco', 'Com cansaço'], ['semMotivacao', 'Sem motivação'], ['sobrecarga', 'Com sobrecarga']];
@@ -2820,7 +3089,7 @@ function vQuestoes() {
   var sel = function (k, nome, l, vazio, trava) { return '<label class="lb">' + nome + '<select class="in" data-fq="' + k + '"' + (l.length ? '' : ' disabled') + '><option value="">' + (l.length ? vazio : trava) + '</option>' + l.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (f[k] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>'; };
   var deF = function (l) { return (l || []).filter(function (x) { return x.id; }).map(function (x) { return [x.id, (x.nome || x.id.split(':').slice(1).join(' ')) + ' (' + x.n + ')']; }); };
   var semFiltro = ['geral', 'meu', 'surpresa'].indexOf(modo[0]) >= 0;
-  var filtros = semFiltro ? '' : '<div class="filtros">' + sel('materiaId', 'Matéria', S.boot.conteudo.materias.filter(function (m) { return !limitado() || todos.some(function (a) { return a.materiaId === m.id && aberto(a.id); }); }).map(function (m) { return [m.id, m.nome]; }), 'Todas') +
+  var filtros = semFiltro ? '' : f.ids && modo[0] === 'livre' ? '<div class="coach"><p>' + (f.ids.length === 1 ? 'Separei a questão do ENEM que fala' : 'Separei as ' + f.ids.length + ' questões do ENEM que falam') + ' da sua dúvida.</p><button class="bt peq" data-acao="qSemIds">Ver todos os filtros</button></div>' : '<div class="filtros">' + sel('materiaId', 'Matéria', S.boot.conteudo.materias.filter(function (m) { return !limitado() || todos.some(function (a) { return a.materiaId === m.id && aberto(a.id); }); }).map(function (m) { return [m.id, m.nome]; }), 'Todas') +
     sel('grupoNome', 'Grupo', grupos.map(function (g) { return [g, g]; }), 'Todos', 'Escolha a matéria') +
     sel('assuntoId', 'Assunto', f.materiaId ? daMat.filter(function (a) { return !f.grupoNome || a.grupo === f.grupoNome; }).map(function (a) { return [a.id, a.nome]; }) : [], 'Todos', 'Escolha a matéria') +
     (fino ? sel('subtopico', 'Subtópico', deF(fc.subtopicos), 'Todos', 'Em revisão') + sel('tag', 'Tag', deF(fc.tags), 'Todas', 'Em revisão') : preso('Subtópico') + preso('Tag')) + (limitado() ? '<div class="lb">Outros assuntos<button class="trava" data-ir="planos"><span>N' + noPlano(temTodos).slice(1) + '</span>' + i3('coroa', 32) + '</button></div>' : '') + '</div>';
@@ -2829,6 +3098,7 @@ function vQuestoes() {
     '<section class="glass pad col"><h2>Ou treine do seu jeito</h2><div class="row" role="radiogroup" aria-label="Como treinar" style="gap:6px">' + MODOS_Q.slice(1).map(function (m) { return '<button class="chip row" style="gap:6px;flex-wrap:nowrap" role="radio" aria-checked="' + (m[0] === modo[0]) + '" data-acao="modoQ" data-v="' + m[0] + '">' + i3(m[2], 24) + m[1] + (presoNoPlano(m[0]) ? i3('coroa', 20) : '') + '</button>'; }).join('') + '</div>' +
     (modo[0] === 'surpresa' ? '' : '<p class="sub">' + modo[3] + '</p>') + filtros + ret + (modo[0] === 'surpresa' ? '' : vComecar(modo[0])) + '</section>';
 }
+ACOES.qSemIds = function () { delete S.ui.f.ids; Treino.opcoes('livre').then(function () { desenhar(); }); desenhar(); };
 /** Treinos que o plano de hoje não tem: levam a coroa no nome. */
 function presoNoPlano(m) { var o = S.ui.op, x = o && o.modos && o.modos[m]; return m !== 'meu' && !!(x && x.bloqueio); }
 var GRUPO_RET = [['vencida', 'Passaram da data'], ['hoje', 'Para hoje'], ['futura', 'Mais para frente'], ['semData', 'Sem data marcada']];
