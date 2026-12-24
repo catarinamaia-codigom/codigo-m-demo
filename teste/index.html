@@ -495,6 +495,47 @@ button.linha{grid-template-columns:minmax(0,1fr) 82px;min-height:42px}button.lin
 .passos{grid-template-columns:repeat(3,minmax(0,1fr))}.temas{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:700px){.dia-topo{flex-wrap:nowrap;gap:8px}.dia-topo .tit{flex:1 1 0;min-width:0}.dia-topo h2{flex:1;font-size:calc(17px*var(--tit-e))}.cabeca{gap:10px 12px}.cabeca>.col{flex:1 1 0!important}.cabeca>.bt{flex-basis:100%}.cabeca>.col{min-width:0}.no{padding-bottom:16px}.no .fim{gap:7px}.nav button span{white-space:nowrap}.pomo{flex-wrap:nowrap}.logo{flex:none}}
+/* Grátis: os que mais caem de cada matéria, lado a lado */
+.por-mat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px 22px;align-items:start}
+.por-mat .abertos{gap:6px}
+.abertos .est5{white-space:nowrap}
+/* diagnóstico completo: um degrau por dia */
+.triagem{display:grid;gap:8px}
+.triagem ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.triagem li{display:grid;gap:3px;justify-items:center;font-weight:700;font-size:13px;color:var(--ink3)}
+.triagem li i{width:100%;height:18px;border-radius:7px;background:var(--trilho);overflow:hidden}
+.triagem li u{display:block;height:100%;background:var(--foco)}
+.triagem li.on u{background:var(--ok)}
+.triagem li.on{color:var(--ok)}
+/* análise do diagnóstico */
+.an-passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px;font-weight:600;color:var(--ink3)}
+.an-passos li{display:grid;gap:6px;align-content:start}
+.an-passos i{height:8px;border-radius:99px;background:var(--trilho);overflow:hidden;position:relative}
+.an-passos .on i{background:var(--ok)}
+.an-passos .agora-an{color:var(--ink)}
+.an-passos .agora-an i::after{content:"";position:absolute;inset:0;background:var(--foco);transform-origin:left;animation:an-corre 1.6s linear both}
+.an-graf{margin:0;display:grid;gap:12px;min-height:270px;align-content:start}
+.an-graf figcaption{font-size:15px;max-width:68ch}
+.an-barras{display:grid;gap:clamp(2px,.6vw,8px);height:190px;align-items:end;border-bottom:2px solid var(--linha)}
+.an-barras span{position:relative;height:100%;display:flex;align-items:flex-end}
+.an-barras i{width:100%;border-radius:5px 5px 0 0;transform-origin:bottom}
+.an-barras b{position:absolute;left:-1px;right:-1px;height:3px;border-radius:2px;background:var(--ink)}
+.an-conf{display:grid;gap:9px}
+.an-conf>div{display:grid;grid-template-columns:minmax(96px,150px) minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px}
+.an-conf .mini{text-align:right;font-variant-numeric:tabular-nums}
+.an-pontos{display:inline-flex;flex-wrap:wrap;gap:5px;min-height:20px;align-items:center}
+.an-pontos i{width:20px;height:20px;border-radius:6px;background:var(--ok)}
+.an-pontos i.e{background:none;border:3px solid var(--ruim)}
+.an-leg{display:flex;gap:6px;align-items:center;text-align:left!important}
+.an-leg .an-pontos+.an-pontos{margin-left:8px}
+.an-trilho{height:16px;border-radius:99px;background:var(--trilho);overflow:hidden}
+.an-trilho i{display:block;height:100%;border-radius:99px;transform-origin:left}
+.anda .an-barras i{animation:an-sobe .5s cubic-bezier(.2,.8,.3,1) both}
+.anda .an-pontos i{animation:an-cai .3s ease-out both}
+.anda .an-trilho i{animation:an-corre .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes an-sobe{from{transform:scaleY(0)}}
+@keyframes an-corre{from{transform:scaleX(0)}}
+@keyframes an-cai{from{transform:translateY(-10px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
 </style>
 <style>
@@ -777,16 +818,16 @@ function buscaVal(k) { return ((S.ui.busca || {})[k] || {}).id || ''; }
 function campoAssunto(k, rotulo) {
   var b = (S.ui.busca = S.ui.busca || {})[k] || { txt: '', id: '' };
   return '<div class="busca"><label class="lb">' + rotulo + '<input class="in" data-busca="' + k + '" value="' + esc(b.txt) + '" placeholder="Comece a escrever: função, ecologia…" autocomplete="off" role="combobox" aria-expanded="false"></label>' +
-    '<div data-sug="' + k + '"></div><span class="mini" data-achou="' + k + '">' + achouTxt(b.id) + '</span></div>';
+    '<div data-sug="' + k + '"></div><span class="mini" data-achou="' + k + '">' + achouTxt(b.id, k === 'add') + '</span></div>';
 }
-function achouTxt(id) { if (id && !aberto(id)) return '<b>' + esc(assuntoNome(id)) + '</b> está ' + noPlano(temTodos) + '.'; var a = id && S.boot.conteudo.assuntos.filter(function (x) { return x.id === id; })[0]; return a ? '✓ ' + esc(materia(a.materiaId).nome) + ': <b>' + esc(a.nome) + '</b><br>' + estrelasTxt(a.estrelas) + ' de prioridade no ENEM ' + seloProv() : ''; }
+function achouTxt(id, seu) { if (id && !aberto(id)) return '<b>' + esc(assuntoNome(id)) + '</b> está ' + noPlano(temTodos) + '.' + (seu ? ' Aqui ele entra como conteúdo seu, só com o nome.' : ''); var a = id && S.boot.conteudo.assuntos.filter(function (x) { return x.id === id; })[0]; return a ? '✓ ' + esc(materia(a.materiaId).nome) + ': <b>' + esc(a.nome) + '</b><br>' + estrelasTxt(a.estrelas) + ' de prioridade no ENEM ' + seloProv() : ''; }
 function escolherBusca(k, id, txt) {
   S.ui.busca[k] = { txt: txt === undefined ? assuntoNome(id) : txt, id: id };
   var i = document.querySelector('[data-busca="' + k + '"]'), s = document.querySelector('[data-sug="' + k + '"]'), o = document.querySelector('[data-achou="' + k + '"]');
   if (i && txt === undefined) i.value = assuntoNome(id);
   if (i) i.setAttribute('aria-expanded', 'false');
   if (s) s.innerHTML = '';
-  if (o) o.innerHTML = achouTxt(id);
+  if (o) o.innerHTML = achouTxt(id, k === 'add');
 }
 document.addEventListener('input', function (e) {
   var k = e.target.dataset && e.target.dataset.busca; if (!k) return;
@@ -927,6 +968,7 @@ function planoAtual() { return (S.boot && S.boot.config && S.boot.config.plano) 
 function planosCom(f) { return planosLista().filter(function (p) { return p.plano !== 'Gratuito' && p.plano !== 'HackCM' && f(p); }); }
 function temTodos(p) { return !p.abertos; }
 function temCronograma(p) { return p.recursos.indexOf('cadernoCronograma') >= 0; }
+function temMatriz(p) { return p.recursos.indexOf('competencias') >= 0; }
 function temFino(p) { return !!p.filtrosFinos; }
 function ondeTem(f) { var l = planosCom(f); return l.length === 1 ? 'do ' + esc(l[0].nome) : 'dos planos pagos'; }
 function noPlano(f) { var l = planosCom(f); return l.length === 1 ? 'no ' + esc(l[0].nome) : 'nos planos pagos'; }
@@ -1115,7 +1157,8 @@ function stDiagnostico() {
   }
   if (d.resultado) {
     var r = d.resultado;
-    return '<h2>Diagnóstico concluído</h2>' + (r.valido ? '<p class="sub">Cruzei suas estrelas com as respostas. Veja o seu plano no próximo passo.</p>' : '<div class="coach">' + eme(40) + '<p>' + esc(r.mensagem) + '</p></div>') +
+    if (!d.fim) return vAnalise(r.analise, d.etapa || 0);
+    return '<h2>Diagnóstico concluído</h2>' + fimAnalise(r) +
       '<div class="row" style="justify-content:space-between;margin-top:auto"><button class="bt" data-acao="refazerDiag">Refazer com calma</button><button class="bt esc" data-acao="avancarPasso">Continuar</button></div>';
   }
   if (!d.q) {
@@ -1143,7 +1186,58 @@ ACOES.diagProx = function () {
     d.fila.shift(); d.q = d.fila[0] || null; d.resp = null; d.conf = null; d.t0 = 0; desenhar();
   });
 };
-ACOES.finalizarDiag = function () { api('finalizarDiagnostico').then(function (r) { S.setup.diag.resultado = r; S.setup.achados = r.achados; desenhar(); }); };
+ACOES.finalizarDiag = function () { api('finalizarDiagnostico').then(function (r) { S.setup.diag.resultado = r; S.setup.achados = r.achados; Analise.iniciar(S.setup.diag); }); };
+
+/* ---------- A análise, em quatro tempos, com os números do próprio aluno ---------- */
+var ETAPAS_AN = [['Analisando a velocidade', 'cronometro'], ['Cruzando com a segurança', 'olho'], ['Fechando o gabarito', 'lapis'], ['Montando o cronograma', 'calendario']];
+var Analise = {
+  iniciar: function (d) {
+    var self = this; clearTimeout(this._t); d.etapa = 0; d.fim = false;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.acabar(d); return; }
+    desenhar();
+    (function anda() { self._t = setTimeout(function () {
+      if (S.tela !== 'setup' || S.setup.diag !== d) return; // saiu no meio: ao voltar, vê o fim
+      if (++d.etapa >= ETAPAS_AN.length) { self.acabar(d); return; }
+      if (S.setup.passo === 2) desenhar(); anda();
+    }, 1700); })();
+  },
+  acabar: function (d) { clearTimeout(this._t); d.fim = true; d.verEtapa = 3; if (S.tela === 'setup' && S.setup.passo === 2) { desenhar(); var h = $('#anFim'); if (h) h.focus({ preventScroll: true }); } }
+};
+ACOES.pularAnalise = function () { Analise.acabar(S.setup.diag); };
+ACOES.verEtapa = function (b) { S.setup.diag.verEtapa = Number(b.dataset.i); desenhar(); };
+function vAnalise(a, i) {
+  return '<div class="row" style="justify-content:space-between"><h2 role="status" style="flex:1 1 260px">' + ETAPAS_AN[i][0] + '…</h2><button class="bt peq" data-acao="pularAnalise">Pular</button></div>' +
+    '<ol class="an-passos">' + ETAPAS_AN.map(function (e, k) { return '<li' + (k < i ? ' class="on"' : k === i ? ' class="agora-an" aria-current="step"' : '') + '><i></i><span>' + e[0] + '</span></li>'; }).join('') + '</ol>' + grafAnalise(a, i, true);
+}
+function grafAnalise(a, i, anda) {
+  var qs = a.questoes, n = qs.length, atraso = function (k, t) { return anda ? ';animation-delay:' + Math.round(k * (t || 700) / Math.max(1, n)) + 'ms' : ''; }, h, leg;
+  if (i === 0) {
+    var topo = Math.max.apply(null, qs.map(function (q) { return Math.max(q.s, q.alvo); }).concat(1)), noRitmo = qs.filter(function (q) { return q.s <= q.alvo; }).length;
+    h = '<div class="an-barras" style="grid-template-columns:repeat(' + n + ',minmax(0,1fr))">' + qs.map(function (q, k) { return '<span><i style="height:' + Math.max(3, Math.round(q.s / topo * 100)) + '%;background:' + (q.s <= q.alvo ? 'var(--foco)' : 'var(--ruim)') + atraso(k) + '"></i><b style="bottom:' + Math.round(q.alvo / topo * 100) + '%"></b></span>'; }).join('') + '</div>';
+    leg = 'Cada barra é uma questão, na altura do tempo que você levou. O traço é o ritmo da prova: ' + noRitmo + ' de ' + n + ' ficaram dentro dele.';
+  } else if (i === 1) {
+    var certas = qs.filter(function (q) { return q.certa && q.conf === 'seguranca'; }).length, tortas = qs.filter(function (q) { return !q.certa && q.conf === 'seguranca'; }).length;
+    h = '<div class="an-conf">' + [['seguranca', 'Com segurança'], ['duvida', 'Com dúvida'], ['chute', 'Chute com norte'], ['naosei', 'Não sabia']].map(function (c) { var l = qs.filter(function (q) { return q.conf === c[0]; }); return '<div><b>' + c[1] + '</b><span class="an-pontos">' + l.map(function (q, k) { return ponto(q, k); }).join('') + '</span><span class="mini">' + l.length + '</span></div>'; }).join('') + '</div>';
+    leg = 'Você teve segurança e acertou ' + certas + '. Teve segurança e errou ' + tortas + (tortas ? ': é aí que o conceito precisa de conserto.' : '.');
+  } else if (i === 2) {
+    var por = []; qs.forEach(function (q) { var g = por.filter(function (x) { return x.id === q.materiaId; })[0]; if (!g) por.push(g = { id: q.materiaId, l: [] }); g.l.push(q); });
+    h = '<div class="an-conf">' + por.map(function (g) { return '<div><b>' + esc(materia(g.id).nome) + '</b><span class="an-pontos">' + g.l.map(ponto).join('') + '</span><span class="mini">' + g.l.filter(function (q) { return q.certa; }).length + ' de ' + g.l.length + '</span></div>'; }).join('') + '</div>';
+    leg = 'Você acertou ' + qs.filter(function (q) { return q.certa; }).length + ' de ' + n + '. Acerto no chute não conta como sabido.';
+  } else {
+    var m = Math.max.apply(null, a.divisao.map(function (x) { return x.pct; }).concat(1));
+    h = '<div class="an-conf an-div">' + a.divisao.map(function (x, k) { return '<div><b>' + esc(x.nome) + '</b><span class="an-trilho"><i style="width:' + Math.round(x.pct / m * 100) + '%;background:' + materia(x.materiaId).cor + (anda ? ';animation-delay:' + k * 90 + 'ms' : '') + '"></i></span><span class="mini">' + x.pct + '%</span></div>'; }).join('') + '</div>';
+    leg = 'A parte do seu tempo que cada matéria leva. As horas da sua semana entram dois passos à frente.';
+  }
+  function ponto(q, k) { return '<i class="' + (q.certa ? 'c' : 'e') + '" style="' + atraso(k, 900).slice(1) + '"></i>'; }
+  return '<figure class="an-graf' + (anda ? ' anda' : '') + '">' + h + (i === 1 || i === 2 ? '<p class="mini an-leg"><span class="an-pontos"><i class="c"></i></span> certa <span class="an-pontos"><i class="e"></i></span> errada</p>' : '') + '<figcaption>' + leg + '</figcaption></figure>';
+}
+function textoPeso(p) { return p.diagnostico ? 'Cronograma feito com ' + p.estrelas + '% das suas estrelas e ' + p.diagnostico + '% do simulado diagnóstico.' : 'Cronograma feito com 100% das suas estrelas.'; }
+function fimAnalise(r) {
+  var a = r.analise, t = a.triagem, v = S.setup.diag.verEtapa;
+  return '<div class="coach" id="anFim" tabindex="-1">' + eme(48, 'feliz') + '<div class="col" style="gap:2px"><b>Diagnóstico superficial realizado.</b><p>' + textoPeso(a.peso) + '</p>' + (r.valido ? '<p class="mini">O simulado mediu ' + a.assuntos + ' assuntos. Nos outros valem só as estrelas.</p>' : '<p class="mini">' + esc(r.mensagem) + '</p>') + '</div></div>' +
+    '<div class="row" style="gap:6px" role="group" aria-label="Rever a análise">' + ['Velocidade', 'Segurança', 'Gabarito', 'Cronograma'].map(function (x, k) { return '<button class="chip" data-acao="verEtapa" data-i="' + k + '" aria-pressed="' + (v === k) + '">' + x + '</button>'; }).join('') + '</div>' + grafAnalise(a, v, false) +
+    '<div class="branco col" style="gap:4px"><b>Falta o diagnóstico completo</b><p>Ele leva ' + (t.dias === 7 ? '1 semana' : t.dias + ' dias') + ', com ' + t.porDia + ' questões por dia. São ' + t.total + ', entre conceitos simples e questões do ENEM, para cruzar com o que você faz no app. Ele fica em Minha área, na aba Pré-preparo.</p></div>';
+}
 ACOES.refazerDiag = function () { avisar('Para refazer, a equipe zera o seu diagnóstico. Por enquanto, siga com as estrelas.'); };
 
 function stComoEstuda() {
@@ -1181,7 +1275,7 @@ document.addEventListener('change', function (e) {
 function stPlano() {
   var ach = S.setup.achados || [];
   var TAG = { atingida: ['Meta atingida', 'var(--bom)', ''], parcial: ['Meta parcialmente atingida', 'var(--amb)', ''], ainda: ['Meta ainda não atingida', 'var(--mau)', ''] };
-  return '<h2>Seu plano está pronto' + (perfilVal('nome', '') ? ', ' + esc(perfilVal('nome', '')) : '') + '</h2><p class="sub">Cruzei suas estrelas com o simulado. Onde as duas coisas não batem é onde vale caprichar.</p>' +
+  return '<h2>Seu plano está pronto' + (perfilVal('nome', '') ? ', ' + esc(perfilVal('nome', '')) : '') + '</h2><p class="sub">' + (S.setup.diag && S.setup.diag.resultado ? textoPeso(S.setup.diag.resultado.analise.peso) + ' ' : '') + 'Onde as estrelas e o simulado não batem é onde vale caprichar.</p>' +
     (ach.length ? '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">' + ach.map(function (a) {
       var t = TAG[a.meta] || TAG.ainda;
       return '<div class="branco col"><span class="tag" style="background:' + t[1] + ';align-self:flex-start;font-size:13.5px;padding:4px 12px">' + t[0] + '</span><h3>' + esc(a.assunto) + '</h3><p class="mini">' + esc(a.cruzou) + '</p><b>' + esc(a.plano) + '</b></div>';
@@ -1350,17 +1444,20 @@ var TAMANHOS = [['10', '10 min'], ['20', '20 min'], ['40', '40 min'], ['60', '1h
 function vAdicionar() {
   var t = S.ui.tamAtiv || '20', tp = S.ui.tipoAtiv || 'questoes';
   return '<div class="branco grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:start;gap:14px">' +
-    campoAssunto('add', 'Assunto (opcional)') +
+    campoAssunto('add', 'Assunto ou conteúdo seu (opcional)') +
     '<label class="lb">O quê<select class="in" id="addTipo">' + [['questoes', 'Mais questões'], ['retomada', 'Retomada'], ['flashcards', 'Flashcards'], ['base', 'Construção de base'], ['revisao', 'Revisão: reassistir aula'], ['erros', 'Refazer erros'], ['duvidas', 'Sanar dúvidas'], ['extra', 'Outra coisa']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === tp ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
     '<div class="col" style="gap:4px"><b style="font-size:13.5px">Quanto tempo</b><div class="row" role="radiogroup" aria-label="Quanto tempo" style="gap:4px">' + TAMANHOS.map(function (x) { return '<button class="chip" role="radio" aria-checked="' + (t === x[0]) + '" data-acao="tamAtiv" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-    '<button class="bt" style="align-self:end" data-acao="adicionar">Colocar no dia</button></div>';
+    (S.tela === 'planejamento' ? '' : '<label class="lb">Quando<select class="in" id="addDia">' + [0, 1, 2, 3, 4, 5, 6].map(function (n) { var d = isoLocal(n); return '<option value="' + d + '"' + ((S.ui.diaAtiv || S.hoje.data) === d ? ' selected' : '') + '>' + (n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : diaPorExtenso(d)) + '</option>'; }).join('') + '</select></label>') +
+    '<button class="bt" style="align-self:end" data-acao="adicionar">Colocar no plano</button></div>';
 }
-ACOES.tamAtiv = function (b) { S.ui.tipoAtiv = $('#addTipo').value; S.ui.tamAtiv = b.dataset.v; desenhar(); };
+ACOES.tamAtiv = function (b) { S.ui.tipoAtiv = $('#addTipo').value; S.ui.diaAtiv = $('#addDia') ? $('#addDia').value : ''; S.ui.tamAtiv = b.dataset.v; desenhar(); };
 ACOES.abrirMais = function () { S.ui.mais = !S.ui.mais; desenhar(); };
 ACOES.adicionar = function () {
-  var assunto = buscaVal('add'), tipo = $('#addTipo').value;
-  var plan = S.tela === 'planejamento', data = plan ? S.plan.amanha.data : S.hoje.data;
-  api('adicionarItem', { data: data, assuntoId: assunto, tipo: tipo, minutos: Number(S.ui.tamAtiv) || 20, titulo: assunto ? '' : TIPO[tipo], detalhe: 'Você colocou' }).then(function () { return plan ? api('planejamento') : api('hoje', { data: data }); }).then(function (h) { if (plan) S.plan = h; else S.hoje = h; S.ui.mais = false; delete S.ui.busca.add; avisar('Está no dia ' + brData(data) + '.'); desenhar(); });
+  var assunto = buscaVal('add'), tipo = $('#addTipo').value, txt = String((((S.ui.busca || {}).add) || {}).txt || '').trim();
+  var plan = S.tela === 'planejamento', ver = S.hoje && S.hoje.data, data = plan ? S.plan.amanha.data : $('#addDia').value;
+  // Fora do plano ou da ementa: vai só com o nome, como conteúdo do aluno. O assunto continua trancado em Matérias.
+  var seu = txt && (!assunto || !aberto(assunto)) ? { titulo: txt, materiaId: assunto ? (S.boot.conteudo.assuntos.filter(function (a) { return a.id === assunto; })[0] || {}).materiaId : '' } : null; if (seu) assunto = '';
+  api('adicionarItem', { data: data, assuntoId: assunto, tipo: tipo, minutos: Number(S.ui.tamAtiv) || 20, titulo: seu ? seu.titulo : assunto ? '' : TIPO[tipo], materiaId: seu ? seu.materiaId : '', detalhe: seu ? 'Conteúdo seu' : 'Você colocou' }).then(function () { return plan ? api('planejamento') : api('hoje', { data: ver }); }).then(function (h) { if (plan) S.plan = h; else S.hoje = h; S.ui.mais = false; delete S.ui.busca.add; avisar('Está no dia ' + brData(data) + '.'); desenhar(); });
 };
 ACOES.marcar = function (b) {
   api('marcarItem', { itemId: b.dataset.id, feito: b.dataset.feito === '1', data: S.tela === 'inicio' ? S.hoje.data : '' }).then(function (h) {
@@ -1515,7 +1612,7 @@ function secBase(d) {
   var notas = '<div class="branco col" style="flex:1 1 300px;min-width:260px"><div class="row"><h3 style="flex:1">Anotar enquanto assiste</h3>' + info('duv', 'Escrever a pergunta e tentar responder antes de ver a resposta é autoexplicação e prática de recuperação, técnicas com boa evidência para lembrar mais (Dunlosky e colegas, 2013).') + '</div>' +
     '<div class="row" style="gap:6px" role="radiogroup" aria-label="Por que você anotou">' + TIPOS_NOTA.map(function (t) { return '<button class="chip" role="radio" aria-checked="' + (n.tipo === t[0]) + '" data-acao="tipoNota" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
     '<label class="lb">Dúvida<input class="in" data-nota="duvida" value="' + esc(n.duvida) + '" placeholder="Ex.: por que o b é onde corta o eixo y?"></label>' +
-    '<div class="colar" tabindex="0" data-colar="nota" aria-label="Cole um print aqui">' + (n.print ? '<img src="' + esc(n.print) + '" alt="Print colado">' : 'Clique aqui e cole um print (Ctrl+V)') + '</div>' +
+    '<div class="colar" tabindex="0" data-colar="nota" aria-label="Cole um print aqui">' + (n.print ? '<img src="' + esc(n.print) + '" alt="Print colado">' : 'Clique aqui e cole um print (Ctrl+V)') + '</div>' + (n.falhou ? '<p class="mini" role="alert">O print não subiu. Cole de novo ou <button class="lk" data-acao="tirarPrintNota">tire o print</button> para guardar só o texto.</p>' : '') +
     '<label class="lb">Minha tentativa<input class="in" data-nota="tentativa" value="' + esc(n.tentativa) + '"></label>' +
     '<label class="lb">Resposta já checada<input class="in" data-nota="resposta" value="' + esc(n.resposta) + '" placeholder="Deixe vazio se ainda não sabe"></label>' +
     '<div class="row" style="gap:6px"><button class="bt esc" style="flex:1" data-acao="salvarNota" data-s="guardada">Guardar</button><button class="bt ok" style="flex:1" data-acao="salvarNota" data-s="sanada">Guardar sanada</button><button class="bt" style="flex:1;background:var(--info)" data-acao="salvarNota" data-s="aprofundar">Guardar para aprofundar</button></div>' +
@@ -1551,14 +1648,23 @@ ACOES.janelaAula = function (b) {
 ACOES.tipoNota = function (b) { S.ui.nota.tipo = b.dataset.v; desenhar(); };
 document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.nota; if (k) S.ui.nota[k] = e.target.value; });
 ACOES.salvarNota = function (b) {
-  var n = S.ui.nota;
-  if (!n.duvida.trim() && !n.printUrl) { avisar('Escreva a dúvida ou cole um print.'); return; }
-  api('salvarDuvida', { assuntoId: S.assunto.assunto.id, tipo: n.tipo, duvida: n.duvida, tentativa: n.tentativa, resposta: n.resposta, status: b.dataset.s, printUrl: n.printUrl || '' }).then(function (r) {
-    if (n.tipo === 'curiosidade') S.ui.curiosidades = (S.ui.curiosidades || 0) + 1;
-    S.assunto = r; S.ui.nota = { tipo: n.tipo, duvida: '', tentativa: '', resposta: '', print: '' }; desenhar();
-    var c = document.querySelector('[data-nota=duvida]'); if (c) c.focus();
-  });
+  var n = S.ui.nota, u = S.ui, id = S.assunto.assunto.id;
+  if (n.salvando) return;
+  if (!n.duvida.trim() && !n.print) { avisar('Escreva a dúvida ou cole um print.'); return; }
+  if (n.falhou) { avisar('O print não subiu. Cole de novo ou tire o print.'); return; }
+  n.salvando = true; if (n.enviando) avisar('Terminando de enviar o print…');
+  // Espera o print chegar ao Drive. A tela só é limpa depois que a dúvida ficou guardada.
+  Promise.resolve(n.enviando).then(function () {
+    if (n.falhou) throw new Error('print');
+    return api('salvarDuvida', { assuntoId: id, tipo: n.tipo, duvida: n.duvida, tentativa: n.tentativa, resposta: n.resposta, status: b.dataset.s, printUrl: n.printUrl || '' });
+  }).then(function (r) {
+    if (n.tipo === 'curiosidade') u.curiosidades = (u.curiosidades || 0) + 1;
+    u.nota = null; avisar('Dúvida guardada. Pode escrever a próxima.');
+    if (S.ui !== u) return;
+    S.assunto = r; desenhar(); var c = document.querySelector('[data-nota=duvida]'); if (c) c.focus();
+  }, function () { n.salvando = false; if (S.ui === u) desenhar(); });
 };
+ACOES.tirarPrintNota = function () { var n = S.ui.nota; n.print = ''; n.printUrl = ''; n.falhou = false; n.enviando = null; desenhar(); };
 ACOES.base = function (b) {
   var s = S.assunto.estado.baseStatus === b.dataset.s ? '' : b.dataset.s;
   api('statusBase', { assuntoId: S.assunto.assunto.id, status: s }).then(function (r) {
@@ -1594,12 +1700,14 @@ function enviarPrint(file, alvo) {
   if (alvo === 'resolucao') { enviarResolucao(file); return; }
   lerArquivo(file).then(function (f) {
     var local = 'data:' + f.mime + ';base64,' + f.base64;
+    var nota = S.ui.nota; // presa a esta dúvida: o envio pode terminar depois que ela já foi guardada
     var guardar = function (url) {
-      if (alvo === 'nota') { S.ui.nota.print = local; S.ui.nota.printUrl = url; }
+      if (alvo === 'nota') { nota.print = local; nota.printUrl = url; }
       else { S.ui.erroNovo = S.ui.erroNovo || {}; S.ui.erroNovo.print = local; S.ui.erroNovo.printUrl = url; }
     };
-    guardar(''); desenhar(); avisar('Enviando o print para o seu Drive…');
-    api('enviarImagem', { assuntoId: S.tela === 'erros' ? (S.ui.erroNovo || {}).assuntoId || '' : S.assunto ? S.assunto.assunto.id : '', base64: f.base64, mime: f.mime, prefixo: alvo === 'nota' ? 'Print de dúvida' : 'Print de erro' }).then(function (r) { guardar(r.url); avisar('Print salvo.'); });
+    guardar(''); if (alvo === 'nota') nota.falhou = false; desenhar(); avisar('Enviando o print para o seu Drive…');
+    var envio = api('enviarImagem', { assuntoId: S.tela === 'erros' ? (S.ui.erroNovo || {}).assuntoId || '' : S.assunto ? S.assunto.assunto.id : '', base64: f.base64, mime: f.mime, prefixo: alvo === 'nota' ? 'Print de dúvida' : 'Print de erro' }).then(function (r) { if (alvo === 'nota' && nota.enviando !== envio) return; guardar(r.url); if (alvo === 'nota') nota.enviando = null; if (!nota || !nota.salvando) avisar('Print salvo.'); }, function () { if (alvo === 'nota' && nota.enviando === envio) { nota.enviando = null; nota.falhou = true; if (S.ui.nota === nota) desenhar(); } });
+    if (alvo === 'nota') nota.enviando = envio;
   });
 }
 
@@ -1774,10 +1882,10 @@ function secRapidos(d) {
   var erroForm = '<div class="col"><p class="mini">Separando pergunta, gabarito e comentário, o caderno de erros te ajuda a refazer depois sem ver a resposta.</p>' + vErroInline('Questões') +
     '<label class="lb">ou digite a pergunta<textarea class="in" rows="2" id="eTxt"></textarea></label><label class="lb">Alternativas<textarea class="in" rows="2" id="eAlt"></textarea></label>' +
     '<div class="grid" style="grid-template-columns:1fr 2fr"><label class="lb">Gabarito<input class="in" id="eGab"></label><label class="lb">Comentário do gabarito<input class="in" id="eCom"></label></div><button class="bt esc" data-acao="erroDigitado">Salvar no caderno de erros</button></div>';
-  var habs = a.habilidades.length ? '<p class="mini">Matriz de Referência do ENEM. Base = identificar e reconhecer; Aplicar = resolver; Pensar = analisar e avaliar.</p>' + a.habilidades.map(function (h) {
+  var habs = d.semMatriz ? '<div class="convite">' + i3('coroa', 42) + '<div class="col"><b>Só ' + noPlano(temMatriz) + '</b><p>Veja que competências e habilidades do ENEM este assunto cobra.</p></div><button class="bt esc peq" data-ir="planos">Ver planos</button></div>' : a.habilidades.length ? '<p class="mini">Matriz de Referência do ENEM. Base = identificar e reconhecer; Aplicar = resolver; Pensar = analisar e avaliar.</p>' + a.habilidades.map(function (h) {
     return '<div class="row" style="gap:6px;align-items:flex-start;margin-top:6px;font-size:13.5px"><span class="tag" style="background:' + (h.nivel === 'Base' ? 'var(--bom)' : h.nivel === 'Aplicar' ? 'var(--info)' : 'var(--amb)') + '">' + h.nivel + '</span><span style="flex:1"><b>' + h.codigo + '</b> ' + esc(h.texto) + '</span></div>';
   }).join('') : '<p class="mini">As habilidades deste assunto ainda vão ser ligadas à matriz.</p>';
-  return '<section class="glass" style="overflow:hidden">' + item('cont', 'Contador de questões', 'var(--ruim)', vContador('livre', 'Questões deste assunto')) + item('erro', 'Adicionar ao caderno de erros', 'var(--amb)', erroForm) + item('comp', 'Competências e habilidades do ENEM', 'var(--foco)', habs) + '</section>';
+  return '<section class="glass" style="overflow:hidden">' + item('cont', 'Contador de questões', 'var(--ruim)', vContador('livre', 'Questões deste assunto')) + item('erro', 'Adicionar ao caderno de erros', 'var(--amb)', erroForm) + item('comp', 'Competências e habilidades do ENEM' + (d.semMatriz ? ' <span class="tag" style="background:var(--amb)">' + (planosCom(temMatriz).length === 1 ? esc(planosCom(temMatriz)[0].nome) : 'Planos pagos') + '</span>' : ''), 'var(--foco)', habs) + '</section>';
 }
 ACOES.rap = function (b) { var atual = S.ui.rap === undefined ? 'cont' : S.ui.rap; S.ui.rap = atual === b.dataset.k ? null : b.dataset.k; desenhar(); };
 ACOES.erroDigitado = function () {
@@ -2088,13 +2196,14 @@ function vMateriasLimitado() {
   var m = S.ui.mat2 || '', ord = S.boot.config.assuntosAbertos, eu = planosLista().filter(function (p) { return p.plano === planoAtual(); })[0] || {}, aMao = !!(eu.assuntosLista && eu.assuntosLista.length);
   var ab = S.materias.filter(function (a) { return !a.fechado; }).sort(function (x, y) { return ord.indexOf(x.id) - ord.indexOf(y.id); }), fe = S.materias.filter(function (a) { return a.fechado && (!m || a.materiaId === m); });
   var grupos = {}; fe.forEach(function (a) { (grupos[a.materiaId] = grupos[a.materiaId] || []).push(a); });
-  var n = ab.length, tit = aMao ? (n === 1 ? 'O assunto aberto no seu plano' : 'Os ' + n + ' assuntos abertos no seu plano') : n === 1 ? 'O assunto que mais cai no ENEM' : 'Os ' + n + ' assuntos que mais caem no ENEM';
+  var pm = porMateria(eu), n = ab.length, tit = pm ? 'Os ' + eu.assuntosPorMateria + ' que mais caem de cada matéria' : aMao ? (n === 1 ? 'O assunto aberto no seu plano' : 'Os ' + n + ' assuntos abertos no seu plano') : n === 1 ? 'O assunto que mais cai no ENEM' : 'Os ' + n + ' assuntos que mais caem no ENEM';
   var total = S.materias.filter(function (a) { return a.fechado; }).length;
-  return cabeca('livros', 'Matérias e assuntos', 'Comece pelos que mais caem. Eles estão abertos para você.') +
-    '<section class="glass pad col"><div class="row">' + i3('alvo', 48) + '<h2 style="flex:1 1 220px">' + tit + '</h2>' + seloProv() + '</div><ol class="abertos">' + ab.map(function (a, i) {
+  function lista(l) { return '<ol class="abertos">' + l.map(function (a, i) {
       var mt = materia(a.materiaId), st = a.feitas ? a.feitas + (a.feitas === 1 ? ' questão, ' : ' questões, ') + a.acerto + '% de acerto' : a.baseStatus ? 'Base feita' : 'Ainda não visto';
-      return '<li><button data-ir="assunto" data-id="' + a.id + '"><b class="pos">' + (aMao ? '' : i + 1 + 'º') + '</b><span><b>' + esc(a.nome) + '</b><span class="mini"><i style="background:' + mt.cor + '"></i>' + esc(mt.nome) + ', ' + st.charAt(0).toLowerCase() + st.slice(1) + '</span></span>' + estrelasTxt(a.estrelas) + '</button></li>';
-    }).join('') + '</ol></section>' +
+      return '<li><button data-ir="assunto" data-id="' + a.id + '"><b class="pos">' + (aMao ? '' : i + 1 + 'º') + '</b><span><b>' + esc(a.nome) + '</b><span class="mini"><i style="background:' + mt.cor + '"></i>' + (pm ? st : esc(mt.nome) + ', ' + st.charAt(0).toLowerCase() + st.slice(1)) + '</span></span>' + estrelasTxt(a.estrelas) + '</button></li>';
+    }).join('') + '</ol>'; }
+  return cabeca('livros', 'Matérias e assuntos', 'Comece pelos que mais caem. Eles estão abertos para você.') +
+    '<section class="glass pad col"><div class="row">' + i3('alvo', 48) + '<h2 style="flex:1 1 220px">' + tit + '</h2>' + seloProv() + '</div>' + (pm ? '<div class="por-mat">' + S.boot.conteudo.materias.map(function (x) { var l = ab.filter(function (a) { return a.materiaId === x.id; }); return l.length ? '<div><h3 class="aba" style="background:' + x.cor + '">' + esc(x.nome) + '</h3>' + lista(l) + '</div>' : ''; }).join('') + '</div>' : lista(ab)) + '<p class="mini">Quer estudar outro conteúdo? Use o + do seu dia, no Início, e escreva o nome dele. Ele entra no seu plano como conteúdo seu.</p></section>' +
     (total ? '<section class="fosco"><div class="fosco-topo"><div class="convite">' + i3('coroa', 46) + '<div class="col"><b>Mais ' + total + ' assuntos do ENEM esperam por você</b><p>Com aula, perguntas, questões e retomadas, ' + noPlano(temTodos) + '.</p></div><button class="bt esc" data-ir="planos">Veja todos os assuntos no ' + esc(premiumNome()) + '</button></div></div>' +
       '<div class="row" style="gap:6px"><button class="chip" data-acao="mat2" data-v="" aria-pressed="' + (!m) + '">Todas</button>' + S.boot.conteudo.materias.filter(function (x) { return S.materias.some(function (a) { return a.fechado && a.materiaId === x.id; }); }).map(function (x) { return '<button class="chip" data-acao="mat2" data-v="' + x.id + '" aria-pressed="' + (m === x.id) + '">' + esc(x.nome) + '</button>'; }).join('') + '</div>' +
       Object.keys(grupos).map(function (k) { var mt = materia(k); return '<h3 class="aba" style="background:' + mt.cor + '">' + esc(mt.nome) + '</h3><ul class="vidro">' + grupos[k].sort(function (a, b) { return b.estrelas - a.estrelas; }).map(function (a) { return '<li><span>' + esc(a.nome) + '</span>' + i3('cadeado', 20) + '</li>'; }).join('') + '</ul>'; }).join('') + '</section>' : '');
@@ -2413,6 +2522,7 @@ function vPreco(p, per) {
   if (!v) return '<p class="preco">Preço em breve</p>';
   return '<p class="preco">R$ ' + esc(v) + ' <span class="mini">' + x[2] + '</span></p>' + (x[3] > 1 && n ? '<p class="mini">Dá R$ ' + (n / x[3]).toFixed(2).replace('.', ',') + ' por mês</p>' : '');
 }
+function porMateria(p) { return !(p.assuntosLista && p.assuntosLista.length) && Number(p.assuntosPorMateria) > 1; }
 function vPlanos() {
   if (S.ui.mentoria) return vMentoriaForm();
   var l = planosLista(), info = S.boot.config.recursosInfo || [];
@@ -2425,7 +2535,7 @@ function vPlanos() {
   return topo + (tem.length > 1 ? '<div class="row" role="radiogroup" aria-label="Forma de pagar">' + tem.map(function (x) { return '<button class="chip" role="radio" aria-checked="' + (per === x[0]) + '" data-acao="periodo" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
     '<div class="planos">' + l.map(function (p) {
     var meu = p.plano === planoAtual(), q = p.recursos.indexOf('bancoQuestoes') >= 0, hack = p.plano === 'HackCM', itens = p.itens.map(function (t) { return linha(t); });
-    itens.push(linha(!p.abertos ? 'Todos os assuntos do ENEM' : p.assuntosLista && p.assuntosLista.length ? p.abertos.length + (p.abertos.length === 1 ? ' assunto aberto' : ' assuntos abertos') : p.abertos.length === 1 ? 'O assunto que mais cai no ENEM' : 'Os ' + p.abertos.length + ' assuntos que mais caem no ENEM'));
+    itens.push(linha(!p.abertos ? 'Todos os assuntos do ENEM' : porMateria(p) ? 'Os ' + p.assuntosPorMateria + ' assuntos que mais caem de cada matéria' : p.assuntosLista && p.assuntosLista.length ? p.abertos.length + (p.abertos.length === 1 ? ' assunto aberto' : ' assuntos abertos') : p.abertos.length === 1 ? 'O assunto que mais cai no ENEM' : 'Os ' + p.abertos.length + ' assuntos que mais caem no ENEM'));
     if (q) itens.push(linha(bancoCfg().nome + (p.questoesDia === '' || p.questoesDia === null ? ', sem limite por dia' : ': ' + p.questoesDia + ' questões por dia')));
     info.forEach(function (r) { if (r[0] !== 'bancoQuestoes' && r[2] && p.recursos.indexOf(r[0]) >= 0) itens.push(linha(r[1])); });
     if (q) itens.push(cota(p.sessaoMax, 'questão por treino', 'questões por treino'), p.recursos.indexOf('simulados') < 0 && Number(p.acumuladoMax) ? linha(p.acumuladoMax + (Number(p.acumuladoMax) === 1 ? ' simulado acumulativo' : ' simulados acumulativos') + (p.acumuladoDias ? ' a cada ' + p.acumuladoDias + ' dias' : '')) : '', p.filtrosFinos ? linha('Escolher questões por subtópico e tag') : '');
@@ -2901,17 +3011,27 @@ function vPreparo() {
   var h = p.hoje, tem = h.limite !== null && h.limite !== undefined, fim = tem && h.restam === 0, por = {}, quais = {};
   p.assuntos.forEach(function (a) { por[a.id] = a; quais[a.situacao] = (quais[a.situacao] || 0) + 1; });
   var medidos = p.assuntos.length - (quais.nada || 0) - (quais.faltam || 0);
-  var topo = '<section class="glass pad col"><div class="row" style="justify-content:space-between"><h2>Fase de diagnóstico</h2>' + (tem && h.limite ? '<span class="tag" style="background:var(--info)">Hoje: ' + h.feitas + ' de ' + h.limite + '</span>' : '') + '</div><p class="sub">Responda sem pesquisar e diga se foi segurança ou chute. É assim que eu descubro por onde você começa.</p>';
+  var t = p.triagem, porDia = tem ? Math.min(t.porDia, h.limite) : t.porDia;
+  var topo = '<section class="glass pad col"><div class="row" style="justify-content:space-between"><h2>Diagnóstico completo</h2>' + (tem && h.limite ? '<span class="tag" style="background:var(--info)">Hoje: ' + h.feitas + ' de ' + h.limite + '</span>' : '') + '</div><p class="sub">Responda sem pesquisar e diga se foi segurança ou chute. Estas questões não gastam o limite do banco.</p>' + vTriagem(p);
   if (tem && h.limite === 0) return topo + '<div class="premium col"><p>O diagnóstico não faz parte do seu plano.</p><button class="bt esc" style="align-self:flex-start" data-ir="planos">Ver planos</button></div></section>';
   if (!p.total) return topo + '<div class="coach">' + eme(44) + '<p>As questões do diagnóstico ainda não foram liberadas. Assim que entrarem, elas aparecem aqui.</p></div></section>' + vPorAssunto(p, por, true);
   if (p.aberta) topo += '<div class="branco row"><div style="flex:1 1 200px"><b>Você parou na questão ' + (p.aberta.feitas + 1) + ' de ' + p.aberta.n + '.</b><p class="mini">Começar outro bloco encerra este.</p></div><button class="bt esc" data-acao="prepContinuar" data-id="' + esc(p.aberta.id) + '">Continuar</button></div>';
   if (fim) topo += '<div class="coach">' + eme(48, 'feliz') + '<div class="col" style="gap:2px"><b>Por hoje é isso. Volte amanhã.</b><p>Você fez as ' + h.limite + ' questões de hoje. Um pouco por dia mede melhor do que tudo de uma vez.</p></div></div>' + vAgenda();
-  topo += '<div class="blocos">' + BLOCOS.map(function (b) {
+  if (!t.completa) topo += '<button class="bt esc grande" style="align-self:flex-start" data-acao="prepComecar" data-n="' + t.porDia + '"' + (fim || S.ui.prepIndo || porDia < t.porDia ? ' disabled' : '') + '>' + (h.feitas && !fim ? 'Terminar as de hoje' : 'Fazer as ' + t.porDia + ' de hoje') + '</button>';
+  topo += '<p class="mini">' + (t.completa ? 'Quer medir mais? Escolha um bloco.' : 'Sem tempo para todas? Faça um bloco menor.') + '</p><div class="blocos">' + BLOCOS.filter(function (b) { return t.completa || b[0] !== t.porDia; }).map(function (b) {
     var preso = tem && b[0] > h.limite;
     return preso ? '<button class="trava" data-acao="prepPreso"><span><b>' + b[1] + '</b><br><span class="mini">' + (soDiag() ? 'Abre junto com as vagas' : 'Nos planos pagos') + '</span></span>' + i3('coroa', 34) + '</button>'
       : '<button class="bt esc grande" data-acao="prepComecar" data-n="' + b[0] + '"' + (fim || S.ui.prepIndo ? ' disabled' : '') + '><span><b>' + b[1] + '</b><br><span style="font-weight:500;font-size:13px">' + b[2] + '</span></span></button>';
   }).join('') + '</div>' + (tem && !fim && h.feitas ? '<p class="mini">Hoje ainda cabem ' + h.restam + '. Um bloco maior vem com essa quantidade.</p>' : '') + (S.ui.prepMotivo ? '<p class="coach" role="status">' + esc(S.ui.prepMotivo) + '</p>' : '') + '</section>';
   return topo + '<section class="glass pad col"><h2>O que eu já sei de você</h2><p class="sub">' + (medidos ? 'Medi ' + medidos + ' de ' + p.assuntos.length + ' assuntos.' : quais.faltam ? 'Já comecei. Só concluo sobre um assunto com ' + p.porAssunto + ' questões dele.' : 'Ainda não medi nenhum assunto. Comece por um bloco de 10.') + '</p><div class="row" style="gap:6px">' + ['firme', 'quase', 'base', 'rever', 'faltam'].filter(function (k) { return quais[k]; }).map(function (k) { return '<span class="tag" style="background:' + SIT_PREP[k][1] + '">' + SIT_PREP[k][0] + ': ' + quais[k] + '</span>'; }).join('') + '</div></section>' + vPorAssunto(p, por, fim);
+}
+/** O caminho da triagem: um degrau por dia, com o que já foi feito e o que ainda falta liberar. */
+function vTriagem(p) {
+  var t = p.triagem, falta = p.total && p.total < t.total;
+  if (t.completa) return '<div class="coach">' + eme(48, 'feliz') + '<div class="col" style="gap:2px"><b>Diagnóstico completo realizado.</b><p>Você respondeu ' + t.feitas + ' questões. Agora ele pesa ' + p.peso.depois + '% no tempo de base do seu cronograma, e as suas estrelas pesam ' + (100 - p.peso.depois) + '%.</p></div></div>';
+  return '<div class="triagem"><ol aria-label="Progresso do diagnóstico completo">' + Array.apply(null, Array(t.dias)).map(function (_, i) { var x = Math.max(0, Math.min(1, (t.feitas - i * t.porDia) / t.porDia)); return '<li' + (x >= 1 ? ' class="on"' : '') + '><i><u style="width:' + Math.round(x * 100) + '%"></u></i><span>' + (i + 1) + '</span></li>'; }).join('') + '</ol>' +
+    '<p><b>' + t.feitas + ' de ' + t.total + ' questões.</b> São ' + t.porDia + ' por dia, em ' + (t.dias === 7 ? '1 semana' : t.dias + ' dias') + ', entre conceitos simples e questões do ENEM.</p></div>' +
+    (falta ? '<p class="branco">Por enquanto há ' + p.total + (p.total === 1 ? ' questão liberada' : ' questões liberadas') + ' para o diagnóstico, menos que as ' + t.total + '. Você já pode começar. As outras aparecem aqui quando a equipe liberar.</p>' : '');
 }
 function vPorAssunto(p, por, parado) {
   var m = S.ui.prepMat || 'mat', l = S.boot.conteudo.assuntos.filter(function (a) { return a.materiaId === m; }).sort(function (a, b) { return b.estrelas - a.estrelas || ((b.inc || {}).media5 || 0) - ((a.inc || {}).media5 || 0); });
