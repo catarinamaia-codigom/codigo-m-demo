@@ -2974,7 +2974,10 @@ var Treino = {
     if (!recurso('bancoQuestoes')) return Promise.resolve();
     return api('treino', Treino.pedido(modo)).then(function (r) { if (S.ui !== u || u.pedidoQ !== marca) return; if (r && r.modos) u.op = r; else u.erroQ = true; }, function () { if (S.ui === u && u.pedidoQ === marca) u.erroQ = true; });
   },
+  /** O link das imagens vence: baixa todas ao abrir o treino. */
+  baixarImagens: function (s) { (s.questoes || []).forEach(function (q) { (q.midias || []).forEach(function (m) { if (/^https:/.test(m.src)) new Image().src = m.src; }); }); },
   receber: function (s) {
+    Treino.baixarImagens(s);
     S.ui.comecando = false;
     if (s.vazia) { S.ui.sess = null; S.ui.op = Object.assign({}, S.ui.op, { motivo: s.motivo }); desenhar(); return; }
     S.ui.sess = { d: s, lista: s.questoes, i: 0, t0: Date.now() }; desenhar();
@@ -3314,7 +3317,7 @@ function vPorAssunto(p, por, parado) {
 }
 ACOES.prepMat = function (b) { S.ui.prepMat = b.dataset.v; desenhar(); };
 ACOES.prepPreso = function () { if (soDiag()) avisar('Os blocos maiores abrem junto com as vagas.'); else ir('planos'); };
-function receberPreparo(s) { S.ui.prepIndo = false; if (s.vazia) { S.ui.prepMotivo = s.motivo; desenhar(); return; } S.ui.prepMotivo = ''; S.ui.psess = { d: s, lista: s.questoes, i: 0, t0: Date.now() }; window.scrollTo(0, 0); desenhar(); }
+function receberPreparo(s) { S.ui.prepIndo = false; Treino.baixarImagens(s); if (s.vazia) { S.ui.prepMotivo = s.motivo; desenhar(); return; } S.ui.prepMotivo = ''; S.ui.psess = { d: s, lista: s.questoes, i: 0, t0: Date.now() }; window.scrollTo(0, 0); desenhar(); }
 ACOES.prepComecar = function (b) {
   var u = S.ui; if (u.prepIndo) return; u.prepIndo = true; u.chaveP = u.chaveP || 'p' + Date.now() + Math.random().toString(36).slice(2, 8); desenhar();
   api('preparoCriar', { n: Number(b.dataset.n), assuntoId: b.dataset.id || '', chave: u.chaveP }).then(function (s) { u.chaveP = null; if (S.ui === u) receberPreparo(s); }, function () { u.prepIndo = false; if (S.ui === u) desenhar(); });
