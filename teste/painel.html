@@ -114,23 +114,40 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     });
   }
   function temArquivo(d) { return !!(d && (d.base64 || (d.arquivo && d.arquivo.base64) || (d.print && d.print.base64))); }
-  function pedir(acao, dados, tent) {
+  /* Leituras pedidas no mesmo instante vão num pedido só: o servidor confere a conta e abre os dados uma vez para todas. */
+  var JUNTAS = ['hoje', 'semana', 'fase', 'jogo', 'trajetoria', 'revisaoSemanal', 'privacidade', 'preparo', 'treino', 'duvidas', 'erros', 'materias', 'planejamento', 'flashcards'], espera = [];
+  function pedir(acao, dados) {
+    if (C.funcao !== 'api' || JUNTAS.indexOf(acao) < 0) return pedirUm(acao, dados);
+    return new Promise(function (ok, no) { espera.push({ acao: acao, dados: dados, ok: ok, no: no }); if (espera.length === 1) setTimeout(soltar, 0); });
+  }
+  function soltar() {
+    var l = espera; espera = [];
+    while (l.length > 8) mandar(l.splice(0, 8)); mandar(l);
+  }
+  function mandar(l) {
+    var so = function (x) { pedirUm(x.acao, x.dados).then(x.ok, x.no); };
+    if (l.length < 2) { l.forEach(so); return; }
+    pedirUm('', null, null, l).then(function (r) { l.forEach(function (x, i) { if (r[i].erro) x.no(new Error(r[i].erro)); else x.ok(r[i].resultado); }); }, function (e) { if (e.message === FALHOU || /código \w{8}/.test(e.message)) l.forEach(so); else l.forEach(function (x) { x.no(e); }); }); // deu errado junto: tenta uma por uma
+  }
+  var FALHOU = 'O servidor não respondeu direito. Tente de novo em instantes.';
+  function pedirUm(acao, dados, tent, juntas) {
     tent = tent || { sessao: 0, drive: 0 };
     var pronto = C.funcao === 'api' && temArquivo(dados) && !google_ && acao !== 'melhoria' ? sessao().then(pedirDrive) : Promise.resolve();
     return pronto.then(sessao).then(function (s) {
       var corta = new AbortController(), t = setTimeout(function () { corta.abort(); }, temArquivo(dados) ? 170000 : 60000), h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: C.chave };
       if (google_ && C.funcao === 'api') h['X-Google-Token'] = google_;
-      var d = Object.assign({}, dados), ap = d._ap; delete d._ap;
-      return fetch(C.url + '/functions/v1/' + C.funcao, { method: 'POST', headers: h, body: JSON.stringify({ acao: acao, dados: d, aparelho: ap }), signal: corta.signal })
+      var d = Object.assign({}, juntas ? juntas[0].dados : dados), ap = d._ap; delete d._ap;
+      var corpo = juntas ? { juntas: juntas.map(function (x) { var y = Object.assign({}, x.dados); delete y._ap; return { acao: x.acao, dados: y }; }), aparelho: ap } : { acao: acao, dados: d, aparelho: ap };
+      return fetch(C.url + '/functions/v1/' + C.funcao, { method: 'POST', headers: h, body: JSON.stringify(corpo), signal: corta.signal })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { clearTimeout(t); return { status: r.status, j: j }; }); }, function () { clearTimeout(t); throw new Error(SEM_REDE); });
     }).then(function (r) {
       // 401: o servidor nem começou o pedido, então repetir é seguro. Nos outros erros, não repito sozinho.
-      if (r.status === 401) { if (tent.sessao++ > 2) throw new Error('Não consegui confirmar a sua conta. Recarregue a página.'); return (tent.sessao === 1 ? sb.auth.refreshSession().then(function (x) { if (x.error && x.error.name === 'AuthRetryableFetchError') throw new Error(SEM_REDE); if (x.error) return entrarDeNovo(); }) : entrarDeNovo()).then(function () { return pedir(acao, dados, tent); }); }
+      if (r.status === 401) { if (tent.sessao++ > 2) throw new Error('Não consegui confirmar a sua conta. Recarregue a página.'); return (tent.sessao === 1 ? sb.auth.refreshSession().then(function (x) { if (x.error && x.error.name === 'AuthRetryableFetchError') throw new Error(SEM_REDE); if (x.error) return entrarDeNovo(); }) : entrarDeNovo()).then(function () { return pedirUm(acao, dados, tent, juntas); }); }
       if (r.status === 403 && C.funcao === 'painel') { cartao({ cheia: true, titulo: 'Esta conta não abre o painel', texto: conta.email + ' não está na lista da gestão.', sim: 'Entrar com outra conta', acao: window.Casa.sair }); return new Promise(function () {}); }
-      if (r.j.erro && /permissão do Google Drive/.test(r.j.erro) && tent.drive++ < 1) { google_ = ''; return pedirDrive().then(function () { return pedir(acao, dados, tent); }); }
+      if (r.j.erro && /permissão do Google Drive/.test(r.j.erro) && tent.drive++ < 1) { google_ = ''; return pedirDrive().then(function () { return pedirUm(acao, dados, tent, juntas); }); }
       if (r.j.erro) throw new Error(r.j.erro);
-      if (r.status !== 200 || !('resultado' in r.j)) throw new Error('O servidor não respondeu direito. Tente de novo em instantes.');
-      return r.j.resultado;
+      if (r.status !== 200 || !(juntas ? r.j.juntas && r.j.juntas.length === juntas.length : 'resultado' in r.j)) throw new Error(FALHOU);
+      return juntas ? r.j.juntas : r.j.resultado;
     });
   }
   function runner() {
